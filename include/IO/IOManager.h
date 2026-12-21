@@ -78,7 +78,9 @@ namespace CircuitLab {
 		void SaveToFile(const std::string &filePath, const Circuit &circ, const std::vector<ComponentView> &compsView, const std::vector<LinkView> &linksView, const std::vector<NodeView> &nodesView);
 
 		// Deserializza un file JSON e ricostruisce il circuito e la UI tramite le callback.
-		void LoadFromFile(const std::string &filePath);
+		// Restituisce false, senza toccare il circuito attuale, se il file non si può aprire o
+		// non è un circuito.
+		bool LoadFromFile(const std::string &filePath);
 
 		// Setter per le callback - chiamati da Application nel costruttore
 		void SetOnComponentLoad(const fnComponentLoad &fn) { m_onComponentLoad = fn; }

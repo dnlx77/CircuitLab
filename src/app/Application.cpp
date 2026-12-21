@@ -9,16 +9,8 @@
 #include "Core/Solver.h"
 #include "Core/NonlinearSolve.h"
 #include "Core/TransientStepper.h"
-#include "Components/Resistor.h"
-#include "Components/VoltageGenerator.h"
-#include "Components/Ground.h"
-#include "Components/Capacitor.h"
-#include "Components/Inductor.h"
-#include "Components/Switch.h"
-#include "Components/Diode.h"
-#include "Components/Transformer.h"
-#include "Components/ChangeoverSwitch.h"
-#include "Components/Transistor.h"
+#include "Components/ComponentFactory.h"
+#include "Common/ExampleLibrary.h"
 #include "Common/SimulationOutput.h"
 #include "Common/SimulationSettings.h"
 #include "UI/UI.h"
@@ -34,35 +26,6 @@ namespace {
 		for (size_t i = 0; i < terminals.size() && i < ids.size(); i++)
 			ids[i] = terminals[i].GetNodeId();
 		return ids;
-	}
-}
-
-// Crea il componente appropriato in base al tipo richiesto, con i valori di default:
-//   - resistor:      1 kΩ
-//   - voltageSource: generatore DC (0 V)
-//   - ground:        nessun valore
-//   - capacitor:     1 µF
-//   - inductor:      1 mH
-//   - switch:        chiuso
-//   - diode:         Is = 1e-14 A, n = 1 (silicio generico)
-//   - transformer:   L1 = L2 = 1 mH, k = 0.999 (accoppiamento 1:1 quasi ideale)
-//   - changeoverSwitch: comune sulla via 1
-//   - transistor:    Is = 1e-14 A, BF = 100 (NPN generico; transistorPnp: stessi valori, PNP)
-std::unique_ptr<CircuitLab::Component> CircuitLab::Application::MakeComponent(ComponentType type)
-{
-	switch (type) {
-	case ComponentType::resistor:			return std::make_unique<Resistor>(1000.0);
-	case ComponentType::voltageGenerator:	return std::make_unique<VoltageGenerator>(WaveForm::Create(WaveFormType::dcWaveForm));
-	case ComponentType::ground:				return std::make_unique<Ground>();
-	case ComponentType::capacitor:			return std::make_unique<Capacitor>(0.000001);
-	case ComponentType::inductor:			return std::make_unique<Inductor>(0.001);
-	case ComponentType::switchComponent:	return std::make_unique<Switch>(true);
-	case ComponentType::diode:				return std::make_unique<Diode>();
-	case ComponentType::transformer:		return std::make_unique<Transformer>();
-	case ComponentType::changeoverSwitch:	return std::make_unique<ChangeoverSwitch>(false);
-	case ComponentType::transistor:		return std::make_unique<Transistor>();
-	case ComponentType::transistorPnp:	return std::make_unique<Transistor>(1e-14, 100.0, true);
-	default:								return nullptr;
 	}
 }
 
@@ -350,7 +313,7 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 			m_ioManager->SaveToFile(path, *m_circuit, m_ui->GetComponentsViewList(), m_ui->GetLinkViewList(), m_ui->GetNodeViewList());
 		});
 
-	m_ui->SetOnLoad([this](const std::string &path)
+	m_ui->SetOnLoad([this](const std::string &path) -> bool
 		{
 			// Il caricamento non è un'unica operazione atomica sul circuito:
 			// IOManager chiama New() e poi ricostruisce componenti e collegamenti
@@ -368,7 +331,11 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 			// e si ripristina lo stato precedente solo a caricamento completato.
 			const SimulationStatus previousStatus = StopAndWaitForStep();
 
-			m_ioManager->LoadFromFile(path);
+			if (!m_ioManager->LoadFromFile(path))
+			{
+				m_simStatus = previousStatus; // circuito rimasto com'era: la simulazione riprende
+				return false;
+			}
 
 			// A differenza di Undo/Redo (che devono ripristinare lo stato ESATTO
 			// di un istante fa, dinamica compresa — vedi Undo/Redo più sotto, che
@@ -402,7 +369,11 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 			PrimeOutput();
 
 			m_simStatus = previousStatus;
+			return true;
 		});
+
+	// Circuiti di esempio: la cartella sta accanto all'eseguibile, come il font
+	m_ui->SetExamples(LoadExampleLibrary("examples"));
 
 	m_ui->SetOnNew(newCircuit);
 

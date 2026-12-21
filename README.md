@@ -16,6 +16,7 @@ correnti nei rami.
 - Oscilloscopio (ImPlot) con sonde di tensione e di corrente, pallini della corrente sui fili
   e finestra dei risultati in tempo reale
 - Salvataggio e caricamento dei circuiti in JSON, annulla e ripeti
+- Libreria di 29 circuiti di esempio, dal partitore di tensione all'oscillatore a sfasamento
 - Separazione netta tra logica di simulazione (`CircuitLabCore`) e layer UI
 
 ## Struttura del progetto
@@ -44,7 +45,7 @@ CircuitLab/
 │   ├── nlohmann-json/
 │   └── catch2/
 ├── lib/                # Librerie SFML precompilate
-├── assets/             # Font dell'interfaccia
+├── assets/             # Font dell'interfaccia e circuiti di esempio (assets/examples)
 ├── CircuitLab/         # File di progetto Visual Studio dell'applicazione
 └── CircuitLab.slnx     # File di soluzione Visual Studio
 
@@ -122,6 +123,7 @@ simulazione e una barra di stato in fondo; il canvas occupa tutto il resto.
 | **Modifica** | Annulla (`Ctrl+Z`), Ripeti (`Ctrl+Y`), Elimina selezione (`Canc`), Ruota di 45 gradi (`Q`), Specchia (`F`) |
 | **Componenti** | Tutti i componenti per categoria: si sceglie una voce, il simbolo segue il mouse e ogni click lo posa; `Esc` o click destro per finire |
 | **Simulazione** | Avvia (`F5`), Pausa (`F6`), Stop (`F7`), passo di tempo, velocita', partenza dal punto di lavoro DC |
+| **Esempi** | Circuiti pronti, divisi per categoria: aprirne uno imposta anche passo di tempo, velocita' e oscilloscopio, e lo avvia |
 | **Visualizza** | Oscilloscopio, finestra Risultati, pallini della corrente e loro velocita', griglia, aggancio e passo della griglia, reset dello zoom |
 
 La barra degli strumenti ripete Avvia/Pausa/Stop e i selettori di passo di tempo e velocita'.
@@ -136,6 +138,28 @@ Sul canvas:
 | Click sinistro su un secondo terminale | Collega i due terminali |
 | Trascinamento col tasto destro | Sposta componenti e nodi |
 | Rotella / tasto centrale | Zoom / spostamento della vista |
+
+### Circuiti di esempio
+
+| Categoria | Circuiti |
+|---|---|
+| Circuiti di base | Partitore di tensione, Ponte di Wheatstone, Luce delle scale con due deviatori |
+| Condensatori e induttori | Carica e scarica di un condensatore, Filtro passa-basso RC, Filtro passa-alto RC, Risonanza RLC serie, Oscillazione smorzata RLC |
+| Diodi | Curva caratteristica del diodo, Raddrizzatore a semionda, Ponte di Graetz con filtro, Limitatore a diodi, Duplicatore di tensione |
+| Trasformatori e alimentatori | Trasformatore riduttore, Alimentatore da rete, Convertitore boost (elevatore) |
+| Transistor | Transistor come interruttore, Inseguitore di emettitore, Amplificatore a emettitore comune, Amplificatore differenziale, Specchio di corrente, Stadio finale push-pull |
+| Oscillatori e multivibratori | Multivibratore astabile (lampeggiatore), Flip-flop (memoria a due stati), Trigger di Schmitt, Oscillatore a sfasamento |
+| Porte logiche | Porta OR a diodi, Porta AND a diodi, Porta NAND a diodi e transistor (DTL) |
+
+Ogni esempio è un normale file di CircuitLab in `assets/examples` (la compilazione li copia in
+`examples` accanto all'eseguibile): si può aprire, modificare e salvare come qualunque altro. Il file
+`examples.json` li elenca con titolo, spiegazione, impostazioni di simulazione e sonde
+dell'oscilloscopio. Per aggiungerne uno basta salvarlo in quella cartella e aggiungere la sua voce
+all'elenco; i componenti delle sonde si indicano con il numero che hanno sul canvas (la 3 di "R3").
+
+I test con l'etichetta `[examples]` simulano ogni esempio con le sue impostazioni e ne confrontano il
+comportamento con la teoria (guadagni, frequenze, soglie, tabelle della verita'), oltre a verificare
+che i fili disegnati corrispondano ai collegamenti elettrici.
 
 ## Architettura
 

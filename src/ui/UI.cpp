@@ -1115,6 +1115,7 @@ void CircuitLab::UI::NewCircuit()
 	m_onNew();
 	m_currentFilePath.clear();
 	m_placingType.reset();
+	m_openExample = nullptr;
 }
 
 // Barra dei menu. Le voci duplicano i comandi che prima stavano nel pannello laterale; le
@@ -1242,6 +1243,31 @@ void CircuitLab::UI::DrawMainMenuBar()
 			m_onRestartFromDc();
 		if (ImGui::IsItemHovered())
 			ImGui::SetTooltip("Azzera il tempo e riparte adesso dallo stato di regime.");
+		ImGui::EndMenu();
+	}
+
+	if (ImGui::BeginMenu("Esempi"))
+	{
+		if (m_examples.empty())
+			ImGui::TextDisabled("Nessun esempio trovato (cartella \"examples\")");
+		for (const ExampleCategory &category : m_examples)
+		{
+			if (!ImGui::BeginMenu(category.name.c_str()))
+				continue;
+			for (const CircuitExample &example : category.examples)
+			{
+				if (ImGui::MenuItem(example.title.c_str(), nullptr, m_openExample == &example))
+					m_pendingExample = &example;
+				if (ImGui::BeginItemTooltip())
+				{
+					ImGui::PushTextWrapPos(420.0f);
+					ImGui::TextUnformatted(example.description.c_str());
+					ImGui::PopTextWrapPos();
+					ImGui::EndTooltip();
+				}
+			}
+			ImGui::EndMenu();
+		}
 		ImGui::EndMenu();
 	}
 
@@ -2769,6 +2795,9 @@ CircuitLab::UI::UI(unsigned int width, unsigned int height, const std::string &t
 	m_window.setMinimumSize(sf::Vector2u{ 640u, 420u });
 
 	ImPlot::CreateContext();
+	// Un po' di margine sopra e sotto quando l'asse Y si adatta ai dati: senza, una traccia costante
+	// (una tensione continua, un livello logico) cade esattamente sul bordo del grafico e non si vede
+	ImPlot::GetStyle().FitPadding = ImVec2(0.0f, 0.08f);
 
 	if (!m_font.openFromFile("JetBrainsMono-Regular.ttf"))
 		throw std::runtime_error("Impossibile caricare il font");
@@ -3135,6 +3164,7 @@ void CircuitLab::UI::Render()
 	DrawToolbar();
 	DrawStatusBar();
 	DrawResultsWindow();
+	DrawExampleWindow();
 	if (m_showOscilloscope)
 		DrawOscilloscope();
 	DrawComponentPopup();
@@ -3178,6 +3208,12 @@ void CircuitLab::UI::Render()
 // frame è già finito.
 void CircuitLab::UI::ProcessPendingFileAction()
 {
+	if (const CircuitExample *example = m_pendingExample)
+	{
+		m_pendingExample = nullptr;
+		LoadExample(*example);
+	}
+
 	const FileAction action = m_pendingFileAction;
 	m_pendingFileAction = FileAction::none;
 	if (action == FileAction::none)
@@ -3191,10 +3227,13 @@ void CircuitLab::UI::ProcessPendingFileAction()
 	case FileAction::open:
 		if (const auto path = FileDialog::OpenCircuit(owner, directory))
 		{
-			m_onLoad(*path);
-			// Dopo il caricamento: il caricamento stesso passa da New, che non deve
-			// azzerare il file corrente se poi non riesce
-			m_currentFilePath = *path;
+			// Se il file non è un circuito resta tutto com'era, file corrente compreso: altrimenti
+			// il "Salva" successivo sovrascriverebbe il file sbagliato appena scelto
+			if (m_onLoad(*path))
+			{
+				m_currentFilePath = *path;
+				m_openExample = nullptr;
+			}
 		}
 		break;
 
@@ -3216,4 +3255,81 @@ void CircuitLab::UI::ProcessPendingFileAction()
 	case FileAction::none:
 		break;
 	}
+}
+
+void CircuitLab::UI::LoadExample(const CircuitExample &example)
+{
+	m_placingType.reset();
+	m_onSetSimulationStatus(SimulationStatus::stopped);
+	if (!m_onLoad(example.path))
+		return;
+
+	// Nessun file corrente: "Salva" chiede dove, invece di sovrascrivere l'esempio
+	m_currentFilePath.clear();
+	m_openExample = &example;
+
+	// Impostazioni di simulazione. L'indice serve ai menu, che mostrano la voce scelta. Il passo
+	// di tempo per ultimo: riporta lo stato a t = 0 (e al punto di lavoro DC, se richiesto).
+	m_startFromDc = example.startFromDc;
+	m_onSetStartFromDc(m_startFromDc);
+	for (std::size_t i = 0; i < SPEED_COUNT; i++)
+		if (SPEEDS[i].multiplier == example.speed)
+		{
+			m_simSpeedIndex = static_cast<int>(i);
+			m_onSetSimSpeed(SPEEDS[i].multiplier);
+		}
+	for (std::size_t i = 0; i < TIMESTEP_COUNT; i++)
+		if (TIMESTEPS[i].seconds == example.timestep)
+		{
+			m_hSimIndex = static_cast<int>(i);
+			m_onSetHSim(TIMESTEPS[i].seconds);
+		}
+
+	// Oscilloscopio: le sonde dell'esempio indicano terminali, i canali vogliono i nodi
+	m_windowTime = example.windowTime;
+	m_onSetWindowTime(m_windowTime);
+	m_oscMode = example.scopeXY ? OSC_MODE_XY : OSC_MODE_ROLLING;
+	m_oscFrozen = false;
+	m_oscAutoY = true;
+	for (const ExampleProbe &probe : example.probes)
+	{
+		switch (probe.type)
+		{
+		case ExampleProbe::Type::voltage:
+			m_onAddChannel(ProbeType::nodeVoltage, m_onGetCompTerminalId(probe.component).at(probe.terminal), -1, -1);
+			break;
+		case ExampleProbe::Type::differential:
+			m_onAddChannel(ProbeType::differentialVoltage, m_onGetCompTerminalId(probe.component).at(probe.terminal),
+				m_onGetCompTerminalId(probe.component2).at(probe.terminal2), -1);
+			break;
+		case ExampleProbe::Type::current:
+			m_onAddChannel(ProbeType::componentCurrent, -1, -1, probe.component);
+			break;
+		}
+	}
+	m_showOscilloscope = !example.probes.empty();
+
+	// Gli esempi sono disegnati nell'angolo in alto a sinistra della vista iniziale
+	ResetZoom();
+	m_onSetSimulationStatus(SimulationStatus::running);
+}
+
+// Spiegazione dell'esempio aperto: cosa fa il circuito e cosa provare
+void CircuitLab::UI::DrawExampleWindow()
+{
+	if (!m_openExample)
+		return;
+
+	// In basso, a destra della posizione iniziale dell'oscilloscopio
+	ImGui::SetNextWindowPos({ 464.0f, static_cast<float>(m_height) - STATUS_BAR_HEIGHT - 162.0f }, ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize({ 500.0f, 150.0f }, ImGuiCond_FirstUseEver);
+
+	bool open = true;
+	// "###" fissa l'identità della finestra: il titolo cambia da un esempio all'altro
+	if (ImGui::Begin((m_openExample->title + "###example").c_str(), &open, ImGuiWindowFlags_NoFocusOnAppearing))
+		ImGui::TextWrapped("%s", m_openExample->description.c_str());
+	ImGui::End();
+
+	if (!open)
+		m_openExample = nullptr;
 }

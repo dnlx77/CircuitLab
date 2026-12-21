@@ -1,0 +1,675 @@
+{
+    "categories": [
+        {
+            "name": "Circuiti di base",
+            "examples": [
+                {
+                    "file": "partitore_di_tensione.json",
+                    "title": "Partitore di tensione",
+                    "description": "Due resistenze in serie dividono la tensione del generatore in proporzione al loro valore: V(R2) = V * R2 / (R1 + R2) = 10 V * 2k / 3k = 6.67 V. Prova a cambiare R1 o R2 (click sul componente) e guarda come si sposta la tensione.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "ponte_di_wheatstone.json",
+                    "title": "Ponte di Wheatstone",
+                    "description": "R5 fa da strumento fra i due rami: la sua corrente si annulla solo quando il ponte e' in equilibrio, cioe' R1/R2 = R3/R4. Qui R4 vale 2.2 kOhm e il ponte e' sbilanciato (circa -88 mV su R5): porta R4 a 2000 Ohm e la tensione su R5 va a zero.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "differential",
+                            "component": 5,
+                            "terminal": 0,
+                            "component2": 5,
+                            "terminal2": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "deviatori_scale.json",
+                    "title": "Luce delle scale con due deviatori",
+                    "description": "La lampada (R3) si accende e si spegne da due punti diversi: clicca su uno qualunque dei due deviatori. E' accesa quando sono sulla stessa via (corrente 120 mA), spenta quando sono su vie diverse.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 5.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Condensatori e induttori",
+            "examples": [
+                {
+                    "file": "carica_condensatore.json",
+                    "title": "Carica e scarica di un condensatore",
+                    "description": "Il condensatore si carica attraverso R2 con costante di tempo R*C = 10 kOhm * 100 uF = 1 s: dopo 1 s e' al 63% della tensione, dopo 5 s e' praticamente carico. Clicca sul deviatore per scaricarlo a massa, e di nuovo per ricaricarlo.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 10.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "filtro_passa_basso.json",
+                    "title": "Filtro passa-basso RC",
+                    "description": "Lascia passare le basse frequenze e attenua le alte. Il generatore e' alla frequenza di taglio, 1 / (2*pi*R*C) = 159 Hz: l'uscita (sul condensatore) e' 0.707 volte l'ingresso, in ritardo di 45 gradi. Porta la frequenza a 1590 Hz: l'uscita scende a un decimo.",
+                    "timestep": 1e-05,
+                    "speed": 0.1,
+                    "window": 0.025,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "filtro_passa_alto.json",
+                    "title": "Filtro passa-alto RC",
+                    "description": "Come il passa-basso ma con R e C scambiati: attenua le basse frequenze e blocca la continua. Alla frequenza di taglio (159 Hz) l'uscita sulla resistenza e' 0.707 volte l'ingresso, in anticipo di 45 gradi. Porta la frequenza a 15.9 Hz: l'uscita scende a un decimo.",
+                    "timestep": 1e-05,
+                    "speed": 0.1,
+                    "window": 0.025,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "risonanza_rlc.json",
+                    "title": "Risonanza RLC serie",
+                    "description": "Alla frequenza di risonanza, 1 / (2*pi*sqrt(L*C)) = 159 Hz, le reattanze di L e C si annullano e la corrente e' limitata solo da R. La tensione sul condensatore cresce fino a Q = 5 volte quella del generatore. Sposta la frequenza a 100 o a 250 Hz e l'effetto sparisce.",
+                    "timestep": 1e-06,
+                    "speed": 0.1,
+                    "window": 0.05,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "oscillazione_smorzata.json",
+                    "title": "Oscillazione smorzata RLC",
+                    "description": "Clicca sul deviatore: il condensatore, carico a 10 V, si scarica sull'induttore e l'energia rimbalza fra i due a circa 16 Hz, spegnendosi piano piano nella resistenza R2. Con R2 = 200 Ohm (smorzamento critico) non oscilla piu'. Clicca di nuovo per ricaricare il condensatore.",
+                    "timestep": 1e-05,
+                    "speed": 1,
+                    "window": 1.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Diodi",
+            "examples": [
+                {
+                    "file": "curva_del_diodo.json",
+                    "title": "Curva caratteristica del diodo",
+                    "description": "L'oscilloscopio e' in modalita' X-Y: tensione sul diodo in orizzontale, corrente in verticale. In inversa non passa corrente; in diretta la corrente resta quasi nulla fino a circa 0.6 V e poi sale quasi in verticale.",
+                    "timestep": 0.0001,
+                    "speed": 1,
+                    "window": 0.2,
+                    "startFromDc": false,
+                    "scopeMode": "xy",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "current",
+                            "component": 2
+                        }
+                    ]
+                },
+                {
+                    "file": "raddrizzatore_semionda.json",
+                    "title": "Raddrizzatore a semionda",
+                    "description": "Il diodo lascia passare solo le semionde positive, perdendo circa 0.7 V. Aggiungi un condensatore da 100 uF in parallelo a R2 per livellare l'uscita.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.08,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "ponte_di_graetz.json",
+                    "title": "Ponte di Graetz con filtro",
+                    "description": "I quattro diodi raddrizzano entrambe le semionde: su R7 arrivano fino a 10.5 V (il picco di 12 V meno due diodi) e il condensatore C6 li tiene quasi costanti, con una piccola ondulazione a 100 Hz. Abbassa C6 a 47 uF per vederla crescere.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.08,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "differential",
+                            "component": 5,
+                            "terminal": 0,
+                            "component2": 5,
+                            "terminal2": 1
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 7,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "limitatore_a_diodi.json",
+                    "title": "Limitatore a diodi",
+                    "description": "I due diodi in antiparallelo tagliano il segnale: l'uscita non supera mai circa +/-0.7 V qualunque sia l'ampiezza in ingresso. Si usa per proteggere gli ingressi e, nei pedali per chitarra, per distorcere.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.08,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "duplicatore_di_tensione.json",
+                    "title": "Duplicatore di tensione",
+                    "description": "Nella semionda negativa C1 si carica attraverso D2; in quella positiva la sua tensione si somma a quella del generatore e carica C4. L'uscita sale a gradini fino a circa 18.2 V, quasi il doppio dei 10 V di picco in ingresso.",
+                    "timestep": 0.0001,
+                    "speed": 1,
+                    "window": 0.5,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 6,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 4,
+                            "terminal": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Trasformatori e alimentatori",
+            "examples": [
+                {
+                    "file": "trasformatore.json",
+                    "title": "Trasformatore riduttore",
+                    "description": "Il rapporto di trasformazione e' la radice del rapporto fra le induttanze: sqrt(10 H / 0.1 H) = 10. I 325 V di picco della rete (230 V efficaci) diventano circa 32.5 V al secondario; la corrente al primario e' in proporzione piu' piccola.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.08,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "alimentatore_lineare.json",
+                    "title": "Alimentatore da rete",
+                    "description": "Il classico alimentatore non stabilizzato: trasformatore 20:1, ponte di diodi e condensatore di filtro. Dai 230 V di rete si ottengono circa 14.5 V continui su R7. Abbassa R7 (piu' carico) e guarda crescere l'ondulazione.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.08,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "differential",
+                            "component": 1,
+                            "terminal": 2,
+                            "component2": 1,
+                            "terminal2": 3
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 7,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "convertitore_boost.json",
+                    "title": "Convertitore boost (elevatore)",
+                    "description": "Il transistor, pilotato a 20 kHz, carica l'induttore dai 5 V; quando si apre, l'energia passa in uscita attraverso il diodo e si somma all'ingresso. Con duty cycle 50% l'uscita ideale e' 10 V: qui circa 9.1 V, per le cadute su diodo e transistor.",
+                    "timestep": 1e-06,
+                    "speed": 0.01,
+                    "window": 0.0002,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 1
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 5,
+                            "terminal": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Transistor",
+            "examples": [
+                {
+                    "file": "transistor_interruttore.json",
+                    "title": "Transistor come interruttore",
+                    "description": "Una piccola corrente di base (11 mA) comanda una corrente dieci volte piu' grande nel carico R2 (120 mA): il transistor lavora in saturazione, con pochi centesimi di volt fra collettore ed emettitore. Clicca sull'interruttore per spegnere il carico.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 5.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "inseguitore_di_emettitore.json",
+                    "title": "Inseguitore di emettitore",
+                    "description": "L'uscita copia l'ingresso (guadagno 0.98) senza invertirlo, ma puo' erogare molta piu' corrente: serve ad adattare una sorgente debole a un carico a bassa resistenza. I condensatori separano il segnale dalle tensioni continue di polarizzazione.",
+                    "timestep": 1e-05,
+                    "speed": 0.1,
+                    "window": 0.004,
+                    "startFromDc": true,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 8,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 7,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "amplificatore_emettitore_comune.json",
+                    "title": "Amplificatore a emettitore comune",
+                    "description": "Amplifica il segnale di circa 4 volte e lo inverte. Il guadagno dipende quasi solo dalle resistenze: (R4 in parallelo a R8) / R5 = 4.3, ridotto a 4.2 dalla resistenza interna dell'emettitore. Alza l'ingresso a 1.5 V per vedere l'uscita tosarsi.",
+                    "timestep": 1e-05,
+                    "speed": 0.1,
+                    "window": 0.004,
+                    "startFromDc": true,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 9,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 8,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "amplificatore_differenziale.json",
+                    "title": "Amplificatore differenziale",
+                    "description": "Amplifica la differenza fra le due basi (qui una e' a massa): e' lo stadio d'ingresso degli amplificatori operazionali. Con 10 mV in ingresso le due uscite sui collettori oscillano di circa 1 V in opposizione di fase.",
+                    "timestep": 1e-05,
+                    "speed": 0.1,
+                    "window": 0.004,
+                    "startFromDc": true,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 1
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "specchio_di_corrente.json",
+                    "title": "Specchio di corrente",
+                    "description": "La corrente in R3 (circa 2 mA) viene \"copiata\" in R4: i due transistor uguali hanno la stessa tensione base-emettitore e quindi la stessa corrente. Cambia R4 fra 100 e 4000 Ohm: la sua corrente non cambia quasi.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "current",
+                            "component": 3
+                        },
+                        {
+                            "type": "current",
+                            "component": 4
+                        }
+                    ]
+                },
+                {
+                    "file": "push_pull.json",
+                    "title": "Stadio finale push-pull",
+                    "description": "L'NPN fornisce le semionde positive e il PNP quelle negative. Attorno allo zero nessuno dei due conduce (servono circa 0.7 V per accendersi): e' la distorsione di incrocio, visibile come un tratto piatto. Con un ingresso da 1 V diventa enorme.",
+                    "timestep": 1e-05,
+                    "speed": 0.1,
+                    "window": 0.04,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 4,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Oscillatori e multivibratori",
+            "examples": [
+                {
+                    "file": "multivibratore_astabile.json",
+                    "title": "Multivibratore astabile (lampeggiatore)",
+                    "description": "I due transistor si accendono a turno, all'infinito, circa 7 volte al secondo: il periodo e' 0.69 * (R4*C8 + R5*C7). R5 e' un po' diversa da R4 come succede ai componenti veri: e' l'asimmetria che fa partire l'oscillazione. Con condensatori da 100 uF diventa un lampeggiatore lento.",
+                    "timestep": 0.0001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 1
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "flip_flop.json",
+                    "title": "Flip-flop (memoria a due stati)",
+                    "description": "Uno dei due transistor conduce e tiene spento l'altro: il circuito ricorda il suo stato. All'avvio S8 e' chiuso e tiene spento Q2: riaprilo e non cambia nulla. Ora chiudi e riapri S7: i due transistor si scambiano e restano cosi'. S8 li riporta indietro.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 10.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 1
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "trigger_di_schmitt.json",
+                    "title": "Trigger di Schmitt",
+                    "description": "Trasforma un segnale lento in uno a scatti netti, con due soglie diverse: l'uscita sale quando l'ingresso supera circa 1.5 V e scende solo quando torna sotto 1.1 V. La differenza (isteresi) evita gli scatti ripetuti con un segnale disturbato. Prova la modalita' X-Y dell'oscilloscopio per vedere il ciclo.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.4,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 8,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "oscillatore_a_sfasamento.json",
+                    "title": "Oscillatore a sfasamento",
+                    "description": "Genera un'oscillazione da solo, senza segnale in ingresso. La rete C7-C8-C9 sfasa di 180 gradi e il transistor inverte di altri 180: a una sola frequenza (circa 120 Hz) il segnale torna in fase e si autosostiene. All'avvio l'oscillazione impiega qualche decimo di secondo a crescere.",
+                    "timestep": 1e-05,
+                    "speed": 1,
+                    "window": 0.05,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 1
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Porte logiche",
+            "examples": [
+                {
+                    "file": "porta_or.json",
+                    "title": "Porta OR a diodi",
+                    "description": "I deviatori Y1 e Y2 sono gli ingressi: clicca per portarli a 5 V (1) o a massa (0). L'uscita su R5 e' alta (4.3 V: 5 V meno un diodo) se almeno uno dei due ingressi e' a 1.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 10.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 5,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "porta_and.json",
+                    "title": "Porta AND a diodi",
+                    "description": "I deviatori Y1 e Y2 sono gli ingressi: clicca per portarli a 5 V (1) o a massa (0). Basta un ingresso a 0 perche' il suo diodo tiri giu' l'uscita (0.7 V); l'uscita e' alta (5 V) solo se entrambi sono a 1.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 10.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 5,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "porta_nand.json",
+                    "title": "Porta NAND a diodi e transistor (DTL)",
+                    "description": "I diodi fanno la AND degli ingressi Y1 e Y2 e il transistor la inverte: l'uscita sul collettore e' bassa solo quando entrambi gli ingressi sono a 1. Con le sole NAND si puo' costruire qualunque circuito logico.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 10.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 8,
+                            "terminal": 1
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

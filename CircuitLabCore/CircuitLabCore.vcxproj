@@ -85,6 +85,7 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\Common\ExampleLibrary.cpp" />
     <ClCompile Include="..\src\Common\Logger.cpp" />
     <ClCompile Include="..\src\core\Circuit.cpp" />
     <ClCompile Include="..\src\core\NonlinearSolve.cpp" />
@@ -93,6 +94,7 @@
     <ClCompile Include="..\src\components\Capacitor.cpp" />
     <ClCompile Include="..\src\components\ChangeoverSwitch.cpp" />
     <ClCompile Include="..\src\components\Component.cpp" />
+    <ClCompile Include="..\src\components\ComponentFactory.cpp" />
     <ClCompile Include="..\src\components\DCWaveForm.cpp" />
     <ClCompile Include="..\src\components\Diode.cpp" />
     <ClCompile Include="..\src\components\Ground.cpp" />
@@ -109,6 +111,7 @@
   <ItemGroup>
     <ClInclude Include="..\include\Common\ComponentType.h" />
     <ClInclude Include="..\include\Common\ComponentValue.h" />
+    <ClInclude Include="..\include\Common\ExampleLibrary.h" />
     <ClInclude Include="..\include\Common\Logger.h" />
     <ClInclude Include="..\include\Core\Circuit.h" />
     <ClInclude Include="..\include\Core\NonlinearSolve.h" />
@@ -117,6 +120,7 @@
     <ClInclude Include="..\include\Components\Capacitor.h" />
     <ClInclude Include="..\include\Components\ChangeoverSwitch.h" />
     <ClInclude Include="..\include\Components\Component.h" />
+    <ClInclude Include="..\include\Components\ComponentFactory.h" />
     <ClInclude Include="..\include\Components\DCWaveForm.h" />
     <ClInclude Include="..\include\Components\Diode.h" />
     <ClInclude Include="..\include\Components\Ground.h" />

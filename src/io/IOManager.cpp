@@ -192,13 +192,13 @@ void CircuitLab::IOManager::Deserialize(const nlohmann::json &j)
 	}
 }
 
-void CircuitLab::IOManager::LoadFromFile(const std::string &filePath)
+bool CircuitLab::IOManager::LoadFromFile(const std::string &filePath)
 {
 	std::ifstream i(FromUtf8(filePath));
 	if (!i.is_open())
 	{
 		LOG_ERROR("Errore nell'apertura del file " << filePath);
-		return;
+		return false;
 	}
 
 	// Con la finestra di scelta file si può aprire un .json qualunque: va verificato
@@ -212,12 +212,12 @@ void CircuitLab::IOManager::LoadFromFile(const std::string &filePath)
 	catch (const nlohmann::json::exception &e)
 	{
 		LOG_ERROR("Il file " << filePath << " non e' un JSON valido: " << e.what());
-		return;
+		return false;
 	}
 	if (!j.is_object() || !j.contains("components") || !j.contains("links"))
 	{
 		LOG_ERROR("Il file " << filePath << " non e' un circuito CircuitLab");
-		return;
+		return false;
 	}
 
 	// I file col vecchio modello a hub (senza "nodeModel") non si leggono più: come per un file
@@ -225,11 +225,12 @@ void CircuitLab::IOManager::LoadFromFile(const std::string &filePath)
 	if (j.value("nodeModel", 0) < NODE_MODEL_VERSION)
 	{
 		LOG_ERROR("Il file " << filePath << " e' stato salvato con una versione precedente di CircuitLab e non si puo' piu' aprire");
-		return;
+		return false;
 	}
 
 	// Resetta il circuito e la UI prima di ricaricare
 	m_onNew();
 
 	Deserialize(j);
+	return true;
 }

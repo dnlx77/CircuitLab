@@ -51,8 +51,13 @@
     <IntDir>$(MSBuildThisFileDirectory)..\obj\tests\$(Configuration)\</IntDir>
     <IncludePath>$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)..\include;$(MSBuildThisFileDirectory)..\external\eigen;$(MSBuildThisFileDirectory)..\external\nlohmann-json\include;$(MSBuildThisFileDirectory)..\external\catch2;$(IncludePath)</IncludePath>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- I test simulano i circuiti di esempio distribuiti con il programma (barre in avanti: finisce in una stringa C++) -->
+    <ExamplesDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\assets\examples').Replace('\','/'))</ExamplesDir>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
+      <PreprocessorDefinitions>EXAMPLES_DIR="$(ExamplesDir)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level3</WarningLevel>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
@@ -88,6 +93,7 @@
     <ClCompile Include="test_circuit.cpp" />
     <ClCompile Include="test_component_types.cpp" />
     <ClCompile Include="test_dc_operating_point.cpp" />
+    <ClCompile Include="test_examples.cpp" />
     <ClCompile Include="test_nonlinear_solver.cpp" />
     <ClCompile Include="test_report_currents.cpp" />
     <ClCompile Include="test_serialization.cpp" />

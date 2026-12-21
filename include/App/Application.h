@@ -116,11 +116,6 @@ namespace CircuitLab {
 		static constexpr double MAX_BATCH_WALL_TIME = 0.008; // s reali max per batch (il rendering aspetta al più questo)
 		static constexpr double MAX_PACING_LAG = 0.25;       // s reali di ritardo oltre cui il debito si abbandona
 
-		// Factory method: crea il componente corretto in base al tipo richiesto dalla UI,
-		// con valori di default (es. resistenza 1kΩ, generatore DC 0V) — non prende un
-		// valore esplicito: l'utente lo imposta dopo dalla UI.
-		std::unique_ptr<Component> MakeComponent(ComponentType type);
-
 		// Come Simulate(), ma con m_circuitMutex già acquisito dal chiamante
 		// (SimulationLoop lo tiene per tutto un batch di step). Con publish=false
 		// non costruisce l'output per il rendering (solo quanto serve

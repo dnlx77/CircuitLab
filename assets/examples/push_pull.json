@@ -1,0 +1,954 @@
+{
+    "components": [
+        {
+            "forwardBeta": 100.0,
+            "id": 1,
+            "lastVbc": 0.0,
+            "lastVbe": 0.0,
+            "saturationCurrent": 1e-14,
+            "type": "Transistor"
+        },
+        {
+            "forwardBeta": 100.0,
+            "id": 2,
+            "lastVbc": 0.0,
+            "lastVbe": 0.0,
+            "saturationCurrent": 1e-14,
+            "type": "TransistorPnp"
+        },
+        {
+            "id": 3,
+            "type": "Resistor",
+            "value": 100.0
+        },
+        {
+            "id": 4,
+            "type": "VoltageGenerator",
+            "waveform": {
+                "type": "Sine",
+                "value": [
+                    {
+                        "amplitude": 5.0,
+                        "frequency": 100.0,
+                        "phase": 0.0
+                    }
+                ]
+            }
+        },
+        {
+            "id": 5,
+            "type": "VoltageGenerator",
+            "waveform": {
+                "type": "DC",
+                "value": [
+                    {
+                        "voltage": 12.0
+                    }
+                ]
+            }
+        },
+        {
+            "id": 6,
+            "type": "VoltageGenerator",
+            "waveform": {
+                "type": "DC",
+                "value": [
+                    {
+                        "voltage": 12.0
+                    }
+                ]
+            }
+        },
+        {
+            "id": 7,
+            "type": "Ground"
+        },
+        {
+            "id": 8,
+            "type": "Ground"
+        },
+        {
+            "id": 9,
+            "type": "Ground"
+        }
+    ],
+    "componentsView": [
+        {
+            "componentLink": 1,
+            "mirrored": false,
+            "name": "Transistor",
+            "position": [
+                382.0,
+                100.0
+            ],
+            "rotation": 0.0,
+            "type": "Transistor"
+        },
+        {
+            "componentLink": 2,
+            "mirrored": true,
+            "name": "Transistor PNP",
+            "position": [
+                382.0,
+                200.0
+            ],
+            "rotation": 180.0,
+            "type": "TransistorPnp"
+        },
+        {
+            "componentLink": 3,
+            "mirrored": false,
+            "name": "Resistor",
+            "position": [
+                520.0,
+                210.0
+            ],
+            "rotation": 0.0,
+            "type": "Resistor"
+        },
+        {
+            "componentLink": 4,
+            "mirrored": false,
+            "name": "Voltage source",
+            "position": [
+                200.0,
+                210.0
+            ],
+            "rotation": 0.0,
+            "type": "VoltageGenerator"
+        },
+        {
+            "componentLink": 5,
+            "mirrored": false,
+            "name": "Voltage source",
+            "position": [
+                660.0,
+                80.0
+            ],
+            "rotation": 0.0,
+            "type": "VoltageGenerator"
+        },
+        {
+            "componentLink": 6,
+            "mirrored": false,
+            "name": "Voltage source",
+            "position": [
+                660.0,
+                230.0
+            ],
+            "rotation": 0.0,
+            "type": "VoltageGenerator"
+        },
+        {
+            "componentLink": 7,
+            "mirrored": false,
+            "name": "Ground",
+            "position": [
+                200.0,
+                284.0
+            ],
+            "rotation": 0.0,
+            "type": "Ground"
+        },
+        {
+            "componentLink": 8,
+            "mirrored": false,
+            "name": "Ground",
+            "position": [
+                520.0,
+                284.0
+            ],
+            "rotation": 0.0,
+            "type": "Ground"
+        },
+        {
+            "componentLink": 9,
+            "mirrored": false,
+            "name": "Ground",
+            "position": [
+                720.0,
+                204.0
+            ],
+            "rotation": 0.0,
+            "type": "Ground"
+        }
+    ],
+    "links": [
+        {
+            "compId1": 4,
+            "compId2": 1,
+            "termIndex1": 0,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 4,
+            "compId2": 2,
+            "termIndex1": 0,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 4,
+            "compId2": 7,
+            "termIndex1": 1,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 1,
+            "compId2": 2,
+            "termIndex1": 2,
+            "termIndex2": 2
+        },
+        {
+            "compId1": 1,
+            "compId2": 3,
+            "termIndex1": 2,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 3,
+            "compId2": 8,
+            "termIndex1": 1,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 1,
+            "compId2": 5,
+            "termIndex1": 1,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 2,
+            "compId2": 6,
+            "termIndex1": 1,
+            "termIndex2": 1
+        },
+        {
+            "compId1": 5,
+            "compId2": 6,
+            "termIndex1": 1,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 5,
+            "compId2": 9,
+            "termIndex1": 1,
+            "termIndex2": 0
+        }
+    ],
+    "linksView": [
+        {
+            "compIdA": 4,
+            "id": 1,
+            "nodeViewId": 1,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 1,
+            "id": 2,
+            "nodeViewId": 5,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 2,
+            "id": 3,
+            "nodeViewId": 7,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 4,
+            "id": 4,
+            "nodeViewId": 8,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 7,
+            "id": 5,
+            "nodeViewId": 9,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 1,
+            "id": 6,
+            "nodeViewId": 10,
+            "sourceNodeViewId": -1,
+            "termIndexA": 2
+        },
+        {
+            "compIdA": 2,
+            "id": 7,
+            "nodeViewId": 12,
+            "sourceNodeViewId": -1,
+            "termIndexA": 2
+        },
+        {
+            "compIdA": 3,
+            "id": 8,
+            "nodeViewId": 14,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 3,
+            "id": 9,
+            "nodeViewId": 15,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 8,
+            "id": 10,
+            "nodeViewId": 16,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 1,
+            "id": 11,
+            "nodeViewId": 17,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 5,
+            "id": 12,
+            "nodeViewId": 20,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 2,
+            "id": 13,
+            "nodeViewId": 21,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 6,
+            "id": 14,
+            "nodeViewId": 24,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 5,
+            "id": 15,
+            "nodeViewId": 25,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 6,
+            "id": 16,
+            "nodeViewId": 27,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 9,
+            "id": 17,
+            "nodeViewId": 29,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": -1,
+            "id": 18,
+            "nodeViewId": 2,
+            "sourceNodeViewId": 1,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 19,
+            "nodeViewId": 3,
+            "sourceNodeViewId": 2,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 20,
+            "nodeViewId": 4,
+            "sourceNodeViewId": 3,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 21,
+            "nodeViewId": 5,
+            "sourceNodeViewId": 4,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 22,
+            "nodeViewId": 6,
+            "sourceNodeViewId": 3,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 23,
+            "nodeViewId": 7,
+            "sourceNodeViewId": 6,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 24,
+            "nodeViewId": 9,
+            "sourceNodeViewId": 8,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 25,
+            "nodeViewId": 11,
+            "sourceNodeViewId": 10,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 26,
+            "nodeViewId": 12,
+            "sourceNodeViewId": 11,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 27,
+            "nodeViewId": 13,
+            "sourceNodeViewId": 11,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 28,
+            "nodeViewId": 14,
+            "sourceNodeViewId": 13,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 29,
+            "nodeViewId": 16,
+            "sourceNodeViewId": 15,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 30,
+            "nodeViewId": 18,
+            "sourceNodeViewId": 17,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 31,
+            "nodeViewId": 19,
+            "sourceNodeViewId": 18,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 32,
+            "nodeViewId": 20,
+            "sourceNodeViewId": 19,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 33,
+            "nodeViewId": 22,
+            "sourceNodeViewId": 21,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 34,
+            "nodeViewId": 23,
+            "sourceNodeViewId": 22,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 35,
+            "nodeViewId": 24,
+            "sourceNodeViewId": 23,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 36,
+            "nodeViewId": 26,
+            "sourceNodeViewId": 25,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 37,
+            "nodeViewId": 27,
+            "sourceNodeViewId": 26,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 38,
+            "nodeViewId": 28,
+            "sourceNodeViewId": 26,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 39,
+            "nodeViewId": 29,
+            "sourceNodeViewId": 28,
+            "termIndexA": -1
+        }
+    ],
+    "nodeModel": 2,
+    "nodeView": [
+        {
+            "anchorCompId": 4,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 1,
+            "linksViewId": [
+                1,
+                18
+            ],
+            "nodeId": -1,
+            "position": [
+                200.0,
+                186.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 2,
+            "linksViewId": [
+                18,
+                19
+            ],
+            "nodeId": -1,
+            "position": [
+                200.0,
+                150.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 3,
+            "linksViewId": [
+                19,
+                20,
+                22
+            ],
+            "nodeId": -1,
+            "position": [
+                320.0,
+                150.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 4,
+            "linksViewId": [
+                20,
+                21
+            ],
+            "nodeId": -1,
+            "position": [
+                320.0,
+                100.0
+            ]
+        },
+        {
+            "anchorCompId": 1,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 5,
+            "linksViewId": [
+                2,
+                21
+            ],
+            "nodeId": -1,
+            "position": [
+                358.0,
+                100.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 6,
+            "linksViewId": [
+                22,
+                23
+            ],
+            "nodeId": -1,
+            "position": [
+                320.0,
+                200.0
+            ]
+        },
+        {
+            "anchorCompId": 2,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 7,
+            "linksViewId": [
+                3,
+                23
+            ],
+            "nodeId": -1,
+            "position": [
+                358.0,
+                200.0
+            ]
+        },
+        {
+            "anchorCompId": 4,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 8,
+            "linksViewId": [
+                4,
+                24
+            ],
+            "nodeId": -1,
+            "position": [
+                200.0,
+                234.0
+            ]
+        },
+        {
+            "anchorCompId": 7,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 9,
+            "linksViewId": [
+                5,
+                24
+            ],
+            "nodeId": -1,
+            "position": [
+                200.0,
+                260.0
+            ]
+        },
+        {
+            "anchorCompId": 1,
+            "anchorTermIndex": 2,
+            "attached": true,
+            "id": 10,
+            "linksViewId": [
+                6,
+                25
+            ],
+            "nodeId": -1,
+            "position": [
+                400.0,
+                124.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 11,
+            "linksViewId": [
+                25,
+                26,
+                27
+            ],
+            "nodeId": -1,
+            "position": [
+                400.0,
+                150.0
+            ]
+        },
+        {
+            "anchorCompId": 2,
+            "anchorTermIndex": 2,
+            "attached": true,
+            "id": 12,
+            "linksViewId": [
+                7,
+                26
+            ],
+            "nodeId": -1,
+            "position": [
+                400.0,
+                176.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 13,
+            "linksViewId": [
+                27,
+                28
+            ],
+            "nodeId": -1,
+            "position": [
+                520.0,
+                150.0
+            ]
+        },
+        {
+            "anchorCompId": 3,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 14,
+            "linksViewId": [
+                8,
+                28
+            ],
+            "nodeId": -1,
+            "position": [
+                520.0,
+                186.0
+            ]
+        },
+        {
+            "anchorCompId": 3,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 15,
+            "linksViewId": [
+                9,
+                29
+            ],
+            "nodeId": -1,
+            "position": [
+                520.0,
+                234.0
+            ]
+        },
+        {
+            "anchorCompId": 8,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 16,
+            "linksViewId": [
+                10,
+                29
+            ],
+            "nodeId": -1,
+            "position": [
+                520.0,
+                260.0
+            ]
+        },
+        {
+            "anchorCompId": 1,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 17,
+            "linksViewId": [
+                11,
+                30
+            ],
+            "nodeId": -1,
+            "position": [
+                400.0,
+                76.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 18,
+            "linksViewId": [
+                30,
+                31
+            ],
+            "nodeId": -1,
+            "position": [
+                400.0,
+                20.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 19,
+            "linksViewId": [
+                31,
+                32
+            ],
+            "nodeId": -1,
+            "position": [
+                660.0,
+                20.0
+            ]
+        },
+        {
+            "anchorCompId": 5,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 20,
+            "linksViewId": [
+                12,
+                32
+            ],
+            "nodeId": -1,
+            "position": [
+                660.0,
+                56.0
+            ]
+        },
+        {
+            "anchorCompId": 2,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 21,
+            "linksViewId": [
+                13,
+                33
+            ],
+            "nodeId": -1,
+            "position": [
+                400.0,
+                224.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 22,
+            "linksViewId": [
+                33,
+                34
+            ],
+            "nodeId": -1,
+            "position": [
+                400.0,
+                300.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 23,
+            "linksViewId": [
+                34,
+                35
+            ],
+            "nodeId": -1,
+            "position": [
+                660.0,
+                300.0
+            ]
+        },
+        {
+            "anchorCompId": 6,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 24,
+            "linksViewId": [
+                14,
+                35
+            ],
+            "nodeId": -1,
+            "position": [
+                660.0,
+                254.0
+            ]
+        },
+        {
+            "anchorCompId": 5,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 25,
+            "linksViewId": [
+                15,
+                36
+            ],
+            "nodeId": -1,
+            "position": [
+                660.0,
+                104.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 26,
+            "linksViewId": [
+                36,
+                37,
+                38
+            ],
+            "nodeId": -1,
+            "position": [
+                660.0,
+                150.0
+            ]
+        },
+        {
+            "anchorCompId": 6,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 27,
+            "linksViewId": [
+                16,
+                37
+            ],
+            "nodeId": -1,
+            "position": [
+                660.0,
+                206.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 28,
+            "linksViewId": [
+                38,
+                39
+            ],
+            "nodeId": -1,
+            "position": [
+                720.0,
+                150.0
+            ]
+        },
+        {
+            "anchorCompId": 9,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 29,
+            "linksViewId": [
+                17,
+                39
+            ],
+            "nodeId": -1,
+            "position": [
+                720.0,
+                180.0
+            ]
+        }
+    ]
+}

@@ -11,6 +11,7 @@
 #include "Common/UICommon.h"
 #include "Common/ComponentValue.h"
 #include "Common/OscilloscopeChannel.h"
+#include "Common/ExampleLibrary.h"
 #include "UI/WireGraph.h"
 #include "UI/SfmlVec.h"
 
@@ -39,7 +40,7 @@ namespace CircuitLab {
 		using fnDetachFromGround = std::function<void(const std::vector<std::pair<int, int>> &terminals)>;
 
 		using fnOnSave = std::function<void(const std::string &filePath)>; // Callback per salvare il circuito su file
-		using fnOnLoad = std::function<void(const std::string &filePath)>; // Callback per caricare il circuito da file
+		using fnOnLoad = std::function<bool(const std::string &filePath)>; // Carica il circuito da file; false (circuito invariato) se non ci riesce
 		using fnOnNew = std::function<void()>;                             // Callback per resettare il canvas
 		using fnGetComponentValues = std::function<std::map<ComponentValue, double>(int compId)>;
 		using fnSetComponentValues = std::function<void(int compId, const std::map<ComponentValue, double> &values)>;
@@ -174,6 +175,14 @@ namespace CircuitLab {
 		// nel mezzo dei widget ImGui.
 		enum class FileAction { none, open, save, saveAs };
 		FileAction m_pendingFileAction = FileAction::none;
+
+		// Circuiti di esempio del menu Esempi (vedi ExampleLibrary.h). La scelta si esegue a fine
+		// frame come le azioni su file: ricostruisce componenti e fili, che il resto del frame usa.
+		std::vector<ExampleCategory> m_examples;
+		const CircuitExample *m_pendingExample = nullptr;
+		// Esempio aperto: la finestra con la sua spiegazione resta finché non la si chiude o non si
+		// passa a un altro circuito
+		const CircuitExample *m_openExample = nullptr;
 		int m_simSpeedIndex;
 		bool m_startFromDc = false; // vedi Application::m_startFromDc (stesso valore iniziale)
 
@@ -391,6 +400,9 @@ namespace CircuitLab {
 		// Disegna in trasparenza, sotto il mouse, il componente che si sta per posare (m_placingType)
 		void DrawPlacementGhost();
 		void ProcessPendingFileAction();
+		// Apre un esempio con le impostazioni consigliate (passo, velocità, oscilloscopio) e lo avvia
+		void LoadExample(const CircuitExample &example);
+		void DrawExampleWindow();
 		void MirrorComponent(int compId);
 
 		// Crea un componente del tipo dato in posizione pos (coordinate mondo) e lo
@@ -448,6 +460,7 @@ namespace CircuitLab {
 		void SetOnDetachFromGround(const fnDetachFromGround &func) { m_onDetachFromGround = func; }
 		void SetOnSave(const fnOnSave &func) { m_onSave = func; }
 		void SetOnLoad(const fnOnLoad &func) { m_onLoad = func; }
+		void SetExamples(std::vector<ExampleCategory> examples) { m_examples = std::move(examples); }
 		void SetOnNew(const fnOnNew &func) { m_onNew = func; }
 		void SetOnGetComponentValues(const fnGetComponentValues &func) { m_onGetComponentValues = func; }
 		void SetOnSetComponentValues(const fnSetComponentValues &func) { m_onSetComponentValues = func; }

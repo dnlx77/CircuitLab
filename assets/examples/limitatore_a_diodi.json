@@ -1,0 +1,494 @@
+{
+    "components": [
+        {
+            "id": 1,
+            "type": "Resistor",
+            "value": 1000.0
+        },
+        {
+            "emissionCoefficient": 1.0,
+            "id": 2,
+            "lastVd": 0.0,
+            "saturationCurrent": 1e-14,
+            "type": "Diode"
+        },
+        {
+            "emissionCoefficient": 1.0,
+            "id": 3,
+            "lastVd": 0.0,
+            "saturationCurrent": 1e-14,
+            "type": "Diode"
+        },
+        {
+            "id": 4,
+            "type": "VoltageGenerator",
+            "waveform": {
+                "type": "Sine",
+                "value": [
+                    {
+                        "amplitude": 5.0,
+                        "frequency": 50.0,
+                        "phase": 0.0
+                    }
+                ]
+            }
+        },
+        {
+            "id": 5,
+            "type": "Ground"
+        }
+    ],
+    "componentsView": [
+        {
+            "componentLink": 1,
+            "mirrored": false,
+            "name": "Resistor",
+            "position": [
+                260.0,
+                40.0
+            ],
+            "rotation": 270.0,
+            "type": "Resistor"
+        },
+        {
+            "componentLink": 2,
+            "mirrored": false,
+            "name": "Diode",
+            "position": [
+                380.0,
+                140.0
+            ],
+            "rotation": 0.0,
+            "type": "Diode"
+        },
+        {
+            "componentLink": 3,
+            "mirrored": false,
+            "name": "Diode",
+            "position": [
+                480.0,
+                140.0
+            ],
+            "rotation": 180.0,
+            "type": "Diode"
+        },
+        {
+            "componentLink": 4,
+            "mirrored": false,
+            "name": "Voltage source",
+            "position": [
+                120.0,
+                140.0
+            ],
+            "rotation": 0.0,
+            "type": "VoltageGenerator"
+        },
+        {
+            "componentLink": 5,
+            "mirrored": false,
+            "name": "Ground",
+            "position": [
+                120.0,
+                264.0
+            ],
+            "rotation": 0.0,
+            "type": "Ground"
+        }
+    ],
+    "links": [
+        {
+            "compId1": 4,
+            "compId2": 1,
+            "termIndex1": 0,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 1,
+            "compId2": 2,
+            "termIndex1": 1,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 1,
+            "compId2": 3,
+            "termIndex1": 1,
+            "termIndex2": 1
+        },
+        {
+            "compId1": 2,
+            "compId2": 5,
+            "termIndex1": 1,
+            "termIndex2": 0
+        },
+        {
+            "compId1": 2,
+            "compId2": 4,
+            "termIndex1": 1,
+            "termIndex2": 1
+        },
+        {
+            "compId1": 2,
+            "compId2": 3,
+            "termIndex1": 1,
+            "termIndex2": 0
+        }
+    ],
+    "linksView": [
+        {
+            "compIdA": 4,
+            "id": 1,
+            "nodeViewId": 1,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 1,
+            "id": 2,
+            "nodeViewId": 3,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 1,
+            "id": 3,
+            "nodeViewId": 4,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 2,
+            "id": 4,
+            "nodeViewId": 6,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 3,
+            "id": 5,
+            "nodeViewId": 8,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 2,
+            "id": 6,
+            "nodeViewId": 9,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 5,
+            "id": 7,
+            "nodeViewId": 11,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": 4,
+            "id": 8,
+            "nodeViewId": 12,
+            "sourceNodeViewId": -1,
+            "termIndexA": 1
+        },
+        {
+            "compIdA": 3,
+            "id": 9,
+            "nodeViewId": 13,
+            "sourceNodeViewId": -1,
+            "termIndexA": 0
+        },
+        {
+            "compIdA": -1,
+            "id": 10,
+            "nodeViewId": 2,
+            "sourceNodeViewId": 1,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 11,
+            "nodeViewId": 3,
+            "sourceNodeViewId": 2,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 12,
+            "nodeViewId": 5,
+            "sourceNodeViewId": 4,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 13,
+            "nodeViewId": 6,
+            "sourceNodeViewId": 5,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 14,
+            "nodeViewId": 7,
+            "sourceNodeViewId": 5,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 15,
+            "nodeViewId": 8,
+            "sourceNodeViewId": 7,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 16,
+            "nodeViewId": 10,
+            "sourceNodeViewId": 9,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 17,
+            "nodeViewId": 11,
+            "sourceNodeViewId": 10,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 18,
+            "nodeViewId": 12,
+            "sourceNodeViewId": 11,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 19,
+            "nodeViewId": 14,
+            "sourceNodeViewId": 13,
+            "termIndexA": -1
+        },
+        {
+            "compIdA": -1,
+            "id": 20,
+            "nodeViewId": 10,
+            "sourceNodeViewId": 14,
+            "termIndexA": -1
+        }
+    ],
+    "nodeModel": 2,
+    "nodeView": [
+        {
+            "anchorCompId": 4,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 1,
+            "linksViewId": [
+                1,
+                10
+            ],
+            "nodeId": -1,
+            "position": [
+                120.0,
+                116.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 2,
+            "linksViewId": [
+                10,
+                11
+            ],
+            "nodeId": -1,
+            "position": [
+                120.0,
+                40.0
+            ]
+        },
+        {
+            "anchorCompId": 1,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 3,
+            "linksViewId": [
+                2,
+                11
+            ],
+            "nodeId": -1,
+            "position": [
+                236.0,
+                40.0
+            ]
+        },
+        {
+            "anchorCompId": 1,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 4,
+            "linksViewId": [
+                3,
+                12
+            ],
+            "nodeId": -1,
+            "position": [
+                284.0,
+                40.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 5,
+            "linksViewId": [
+                12,
+                13,
+                14
+            ],
+            "nodeId": -1,
+            "position": [
+                380.0,
+                40.0
+            ]
+        },
+        {
+            "anchorCompId": 2,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 6,
+            "linksViewId": [
+                4,
+                13
+            ],
+            "nodeId": -1,
+            "position": [
+                380.0,
+                116.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 7,
+            "linksViewId": [
+                14,
+                15
+            ],
+            "nodeId": -1,
+            "position": [
+                480.0,
+                40.0
+            ]
+        },
+        {
+            "anchorCompId": 3,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 8,
+            "linksViewId": [
+                5,
+                15
+            ],
+            "nodeId": -1,
+            "position": [
+                480.0,
+                116.0
+            ]
+        },
+        {
+            "anchorCompId": 2,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 9,
+            "linksViewId": [
+                6,
+                16
+            ],
+            "nodeId": -1,
+            "position": [
+                380.0,
+                164.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 10,
+            "linksViewId": [
+                16,
+                17,
+                20
+            ],
+            "nodeId": -1,
+            "position": [
+                380.0,
+                240.0
+            ]
+        },
+        {
+            "anchorCompId": 5,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 11,
+            "linksViewId": [
+                7,
+                17,
+                18
+            ],
+            "nodeId": -1,
+            "position": [
+                120.0,
+                240.0
+            ]
+        },
+        {
+            "anchorCompId": 4,
+            "anchorTermIndex": 1,
+            "attached": true,
+            "id": 12,
+            "linksViewId": [
+                8,
+                18
+            ],
+            "nodeId": -1,
+            "position": [
+                120.0,
+                164.0
+            ]
+        },
+        {
+            "anchorCompId": 3,
+            "anchorTermIndex": 0,
+            "attached": true,
+            "id": 13,
+            "linksViewId": [
+                9,
+                19
+            ],
+            "nodeId": -1,
+            "position": [
+                480.0,
+                164.0
+            ]
+        },
+        {
+            "anchorCompId": -1,
+            "anchorTermIndex": -1,
+            "attached": false,
+            "id": 14,
+            "linksViewId": [
+                19,
+                20
+            ],
+            "nodeId": -1,
+            "position": [
+                480.0,
+                240.0
+            ]
+        }
+    ]
+}
