@@ -359,6 +359,28 @@
                             "terminal": 0
                         }
                     ]
+                },
+                {
+                    "file": "convertitore_buck.json",
+                    "title": "Convertitore buck (abbassatore)",
+                    "description": "Abbassa la tensione quasi senza perdite (un regolatore lineare dissiperebbe la differenza in calore). Il MOSFET M3, comandato a 20 kHz dal generatore V2, collega l'induttore ai 12 V per meta' del periodo; nell'altra meta' la corrente dell'induttore passa per il diodo D4. L'uscita e' la media: 6 V ideali, circa 5.6 V per la caduta sul diodo. Sull'oscilloscopio il nodo di commutazione (fra 12 V e -0.8 V) e l'uscita, quasi continua.",
+                    "timestep": 1e-06,
+                    "speed": 0.01,
+                    "window": 0.0002,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 1
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 6,
+                            "terminal": 0
+                        }
+                    ]
                 }
             ]
         },
@@ -492,6 +514,84 @@
                             "type": "voltage",
                             "component": 3,
                             "terminal": 0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "MOSFET",
+            "examples": [
+                {
+                    "file": "mosfet_interruttore.json",
+                    "title": "MOSFET come interruttore (carico induttivo)",
+                    "description": "Un'onda quadra comanda il gate: a +10 V il MOSFET conduce (pochi centesimi di volt fra drain e source), a -10 V e' spento; il gate non assorbe corrente. Il carico L2 + R3 e' come la bobina di un rele': la corrente sale e scende con costante di tempo L/R = 5 ms (la tensione su R3 la segue, 20 V per ampere). Allo spegnimento il diodo D5 lascia ricircolare la corrente: il drain sale solo a circa 12.8 V, invece delle centinaia di volt che distruggerebbero un MOSFET vero.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.1,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 6,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 4,
+                            "terminal": 1
+                        },
+                        {
+                            "type": "differential",
+                            "component": 3,
+                            "terminal": 0,
+                            "component2": 3,
+                            "terminal2": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "amplificatore_source_comune.json",
+                    "title": "Amplificatore a source comune",
+                    "description": "Amplifica il segnale di circa 27 volte e lo inverte. Il guadagno vale gm * R4, dove gm = radice(2 * K * ID) e' circa 4.4 mS: dipende dalla corrente di riposo (0.94 mA, fissata dal partitore R2-R3 e da R5). Per il segnale C10 cortocircuita R5: apri l'interruttore S9 e il guadagno scende a circa 5, piu' basso ma meno dipendente dal MOSFET.",
+                    "timestep": 1e-05,
+                    "speed": 0.1,
+                    "window": 0.004,
+                    "startFromDc": true,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 11,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 8,
+                            "terminal": 0
+                        }
+                    ]
+                },
+                {
+                    "file": "inverter_cmos.json",
+                    "title": "Inverter CMOS",
+                    "description": "Un MOSFET a canale P verso i 5 V e uno a canale N verso massa, con i gate uniti: con l'ingresso basso conduce solo M1 e l'uscita va a 5 V, con l'ingresso alto conduce solo M2 e l'uscita va a 0 V. E' la cella di base di tutti i circuiti digitali moderni. L'oscilloscopio e' in modalita' X-Y: mostra l'uscita in funzione dell'ingresso, con lo scatto attorno a 2.5 V. Fermo in uno dei due stati il circuito non consuma corrente: un MOSFET dei due e' sempre spento.",
+                    "timestep": 0.0001,
+                    "speed": 0.1,
+                    "window": 0.1,
+                    "startFromDc": false,
+                    "scopeMode": "xy",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 1
                         }
                     ]
                 }
@@ -665,6 +765,60 @@
                         {
                             "type": "voltage",
                             "component": 8,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "porta_nand_cmos.json",
+                    "title": "Porta NAND CMOS",
+                    "description": "La porta logica dei circuiti integrati moderni. I deviatori Y1 e Y2 sono gli ingressi (5 V = 1, massa = 0). I due MOSFET a canale P (M3, M4) sono in parallelo verso i 5 V: basta un ingresso a 0 per accenderne uno e portare l'uscita a 1. I due a canale N (M5, M6) sono in serie verso massa: l'uscita va a 0 solo se conducono entrambi, cioe' con tutti e due gli ingressi a 1. Niente resistenze: l'uscita arriva esattamente a 5 V o a 0 V.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 10.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 3,
+                            "terminal": 1
+                        }
+                    ]
+                },
+                {
+                    "file": "porta_nor_cmos.json",
+                    "title": "Porta NOR CMOS",
+                    "description": "La duale della NAND: i MOSFET a canale P (M3, M4) sono in serie verso i 5 V e quelli a canale N (M5, M6) in parallelo verso massa. L'uscita e' a 1 solo se entrambi gli ingressi Y1 e Y2 sono a 0: basta un ingresso a 1 per accendere un MOSFET a canale N e spegnere la catena dei P.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 10.0,
+                    "startFromDc": false,
+                    "scopeMode": "rolling",
+                    "probes": [
+                        {
+                            "type": "voltage",
+                            "component": 1,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 2,
+                            "terminal": 0
+                        },
+                        {
+                            "type": "voltage",
+                            "component": 5,
                             "terminal": 1
                         }
                     ]

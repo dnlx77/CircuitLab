@@ -20,6 +20,8 @@ namespace CircuitLab {
 		changeoverSwitch, // Deviatore: comune + due vie, sempre chiuso su una delle due (3 terminali)
 		transistor,    // Transistor bipolare NPN (non lineare, modello di Ebers-Moll semplificato, 3 terminali)
 		transistorPnp, // Transistor bipolare PNP: stessa classe e stesso modello dell'NPN, con polarità invertita
+		mosfetN,       // MOSFET ad arricchimento a canale N (non lineare, legge quadratica, 3 terminali)
+		mosfetP,       // MOSFET ad arricchimento a canale P: stessa classe del canale N, con polarità invertita
 	};
 
 	// Tutto ciò che si sa di un tipo di componente fuori dal componente stesso, in un solo posto:
@@ -46,6 +48,8 @@ namespace CircuitLab {
 		{ ComponentType::diode,            "D", "Diode",            "Diode",             "Semiconduttori", "Diodo (D)",           'D', false },
 		{ ComponentType::transistor,       "Q", "Transistor",       "Transistor",        "Semiconduttori", "Transistor NPN (J)",  'J', false },
 		{ ComponentType::transistorPnp,    "Q", "TransistorPnp",    "Transistor PNP",    "Semiconduttori", "Transistor PNP (K)",  'K', false },
+		{ ComponentType::mosfetN,          "M", "MosfetN",          "MOSFET N",          "Semiconduttori", "MOSFET canale N (M)", 'M', false },
+		{ ComponentType::mosfetP,          "M", "MosfetP",          "MOSFET P",          "Semiconduttori", "MOSFET canale P (P)", 'P', false },
 		{ ComponentType::transformer,      "T", "Transformer",      "Transformer",       "Accoppiati",     "Trasformatore (T)",   'T', false },
 		{ ComponentType::ground,           "G", "Ground",           "Ground",            "Altro",          "Massa (G)",           'G', false },
 	};

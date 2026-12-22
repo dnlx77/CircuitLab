@@ -17,6 +17,7 @@
 #include "Components/Resistor.h"
 #include "Components/Transformer.h"
 #include "Components/Transistor.h"
+#include "Components/Mosfet.h"
 #include "Components/VoltageGenerator.h"
 
 // Strumenti comuni ai test: costruzione veloce di circuiti e un simulatore a passi che usa lo stesso

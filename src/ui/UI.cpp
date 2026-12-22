@@ -93,6 +93,7 @@ namespace {
 		case CircuitLab::ComponentValue::saturationCurrent: return "A";
 		case CircuitLab::ComponentValue::primaryInductance:   return "H";
 		case CircuitLab::ComponentValue::secondaryInductance: return "H";
+		case CircuitLab::ComponentValue::thresholdVoltage:  return "V";
 		default:                                            return "";
 		}
 	}
@@ -2264,8 +2265,11 @@ void CircuitLab::UI::DrawOscilloscope()
 			const std::string xName = chX.label + " (" + unitOf(chX) + ")";
 			const std::string yName = chY.label + " (" + unitOf(chY) + ")";
 
-			// Entrambi gli assi seguono i dati (Auto Y vale per tutti e due)
-			const ImPlotAxisFlags fitFlags = m_oscAutoY ? (ImPlotAxisFlags_AutoFit | ImPlotAxisFlags_RangeFit) : ImPlotAxisFlags_None;
+			// Entrambi gli assi seguono i dati (Auto Y vale per tutti e due). Senza RangeFit: con
+			// quel flag ciascun asse si adatta solo ai punti che cadono nell'intervallo dell'altro, e
+			// due assi che si restringono a vicenda restano bloccati sulla porzione di curva vista nei
+			// primi istanti (es. solo la meta' "ingresso alto" della curva di un inverter).
+			const ImPlotAxisFlags fitFlags = m_oscAutoY ? ImPlotAxisFlags_AutoFit : ImPlotAxisFlags_None;
 			ImPlot::SetupAxes(xName.c_str(), yName.c_str(), fitFlags, fitFlags);
 
 			AxisNotation xNotation{ 0, unitOf(chX) }, yNotation{ 0, unitOf(chY) };
@@ -2549,6 +2553,8 @@ std::string_view CircuitLab::UI::ComponentValueToString(CircuitLab::ComponentVal
 	case ComponentValue::secondaryInductance: return "Secondary inductance (L2)";
 	case ComponentValue::couplingCoefficient: return "Coupling (k)";
 	case ComponentValue::forwardCurrentGain: return "Forward gain (BF)";
+	case ComponentValue::thresholdVoltage: return "Threshold (Vth)";
+	case ComponentValue::transconductance: return "Transconductance (K, A/V^2)";
 	default:                         return "Unknown";
 	}
 }

@@ -12,11 +12,11 @@ correnti nei rami.
   componenti dinamici e Newton-Raphson per quelli non lineari
 - Componenti supportati: resistore, generatore di tensione (continua, sinusoidale, onda quadra),
   condensatore, induttore, interruttore, deviatore, diodo, transistor bipolare NPN e PNP,
-  trasformatore, massa
+  MOSFET ad arricchimento a canale N e P, trasformatore, massa
 - Oscilloscopio (ImPlot) con sonde di tensione e di corrente, pallini della corrente sui fili
   e finestra dei risultati in tempo reale
 - Salvataggio e caricamento dei circuiti in JSON, annulla e ripeti
-- Libreria di 29 circuiti di esempio, dal partitore di tensione all'oscillatore a sfasamento
+- Libreria di 35 circuiti di esempio, dal partitore di tensione all'oscillatore a sfasamento
 - Separazione netta tra logica di simulazione (`CircuitLabCore`) e layer UI
 
 ## Struttura del progetto
@@ -24,7 +24,7 @@ CircuitLab/
 ├── include/
 │   ├── App/            # Mediator dell'applicazione
 │   ├── Common/         # Tipi condivisi (ComponentType, SimulationOutput, Logger)
-│   ├── Components/     # Modelli dei componenti (Resistor, Capacitor, Diode, Transistor...)
+│   ├── Components/     # Modelli dei componenti (Resistor, Capacitor, Diode, Transistor, Mosfet...)
 │   ├── Core/           # Motore MNA (Circuit, Solver, NonlinearSolve, TransientStepper)
 │   ├── IO/             # Salvataggio e caricamento JSON (IOManager)
 │   └── UI/             # Layer UI (UI, ComponentView, WireGraph)
@@ -91,7 +91,8 @@ git submodule update --init --recursive
 
 I test (Catch2) coprono il nucleo di simulazione, senza interfaccia grafica: modello del
 transistor NPN/PNP in tutte le regioni (confrontato con una soluzione indipendente delle
-equazioni di Ebers-Moll), convergenza di Newton su circuiti difficili (trigger di Schmitt,
+equazioni di Ebers-Moll), MOSFET a canale N e P in interdizione, saturazione e triodo e
+con drain e source scambiati, convergenza di Newton su circuiti difficili (trigger di Schmitt,
 amplificatore, multivibratore astabile), punto di lavoro DC e circuiti lineari. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
 
 ```bash
@@ -132,7 +133,7 @@ Sul canvas:
 
 | Input | Azione |
 |---|---|
-| `R`, `C`, `L`, `V`, `G`, `S`, `Y`, `D`, `J`, `K`, `T` + click sinistro | Posa subito il componente (resistore, condensatore, induttore, generatore, massa, interruttore, deviatore, diodo, transistor NPN/PNP, trasformatore) |
+| `R`, `C`, `L`, `V`, `G`, `S`, `Y`, `D`, `J`, `K`, `M`, `P`, `T` + click sinistro | Posa subito il componente (resistore, condensatore, induttore, generatore, massa, interruttore, deviatore, diodo, transistor NPN/PNP, MOSFET a canale N/P, trasformatore) |
 | `N` + click sinistro | Posa un nodo libero |
 | Click sinistro su un terminale | Seleziona il terminale |
 | Click sinistro su un secondo terminale | Collega i due terminali |
@@ -146,10 +147,11 @@ Sul canvas:
 | Circuiti di base | Partitore di tensione, Ponte di Wheatstone, Luce delle scale con due deviatori |
 | Condensatori e induttori | Carica e scarica di un condensatore, Filtro passa-basso RC, Filtro passa-alto RC, Risonanza RLC serie, Oscillazione smorzata RLC |
 | Diodi | Curva caratteristica del diodo, Raddrizzatore a semionda, Ponte di Graetz con filtro, Limitatore a diodi, Duplicatore di tensione |
-| Trasformatori e alimentatori | Trasformatore riduttore, Alimentatore da rete, Convertitore boost (elevatore) |
+| Trasformatori e alimentatori | Trasformatore riduttore, Alimentatore da rete, Convertitore boost (elevatore), Convertitore buck (abbassatore) |
 | Transistor | Transistor come interruttore, Inseguitore di emettitore, Amplificatore a emettitore comune, Amplificatore differenziale, Specchio di corrente, Stadio finale push-pull |
+| MOSFET | MOSFET come interruttore (carico induttivo), Amplificatore a source comune, Inverter CMOS |
 | Oscillatori e multivibratori | Multivibratore astabile (lampeggiatore), Flip-flop (memoria a due stati), Trigger di Schmitt, Oscillatore a sfasamento |
-| Porte logiche | Porta OR a diodi, Porta AND a diodi, Porta NAND a diodi e transistor (DTL) |
+| Porte logiche | Porta OR a diodi, Porta AND a diodi, Porta NAND a diodi e transistor (DTL), Porta NAND CMOS, Porta NOR CMOS |
 
 Ogni esempio è un normale file di CircuitLab in `assets/examples` (la compilazione li copia in
 `examples` accanto all'eseguibile): si può aprire, modificare e salvare come qualunque altro. Il file

@@ -25,6 +25,10 @@ const std::map<CircuitLab::ComponentType, CircuitLab::ComponentDesign> CircuitLa
 	{ CircuitLab::ComponentType::transistor,     { 40, 44, 4, { {-20, 0}, {18, -20}, {18, 20} }, -1 } },
 	// Come l'NPN: stessa geometria e terminali, cambia solo il verso della freccia (vedi DrawSymbol)
 	{ CircuitLab::ComponentType::transistorPnp,  { 40, 44, 4, { {-20, 0}, {18, -20}, {18, 20} }, -1 } },
+	// Come il transistor bipolare: 0 = gate (a sinistra), 1 = drain (in alto a destra),
+	// 2 = source (in basso a destra) — vedi Mosfet.h
+	{ CircuitLab::ComponentType::mosfetN,        { 40, 44, 4, { {-20, 0}, {18, -20}, {18, 20} }, -1 } },
+	{ CircuitLab::ComponentType::mosfetP,        { 40, 44, 4, { {-20, 0}, {18, -20}, {18, 20} }, -1 } },
 };
 
 CircuitLab::ComponentView::ComponentView(int componentLink, const Vec2 &position,
@@ -273,6 +277,27 @@ void CircuitLab::ComponentView::DrawSymbol(sf::RenderTarget &target, sf::Color c
 			draw({ {7.6f,18.7f}, {10.8f,12.5f}, {15.5f,18.7f} }, sf::PrimitiveType::Triangles);
 		else
 			draw({ {9.2f,15.6f}, {13.9f,21.86f}, {17.03f,15.6f} }, sf::PrimitiveType::Triangles);
+		break;
+
+	case ComponentType::mosfetN:
+	case ComponentType::mosfetP:
+		// Simbolo di un MOSFET ad arricchimento con il substrato collegato al source: gate
+		// (terminale 0) come una piastra staccata dal canale, canale interrotto in tre tratti
+		// (ad arricchimento: senza tensione sul gate non conduce), drain (1) in alto e source
+		// (2) in basso. La freccia sul collegamento del substrato distingue il canale N
+		// (rivolta verso il canale) dal canale P (rivolta verso l'esterno).
+		draw({ {-20,0}, {-8,0} }, sf::PrimitiveType::Lines);
+		draw({ {-8,-12}, {-8,12} }, sf::PrimitiveType::Lines);
+		draw({ {-3,-14}, {-3,-7} }, sf::PrimitiveType::Lines);
+		draw({ {-3,-3}, {-3,3} }, sf::PrimitiveType::Lines);
+		draw({ {-3,7}, {-3,14} }, sf::PrimitiveType::Lines);
+		draw({ {-3,-10}, {18,-10}, {18,-20} }, sf::PrimitiveType::LineStrip);
+		draw({ {-3,10}, {18,10}, {18,20} }, sf::PrimitiveType::LineStrip);
+		draw({ {-3,0}, {18,0}, {18,10} }, sf::PrimitiveType::LineStrip);
+		if (GetComponentType() == ComponentType::mosfetN)
+			draw({ {-2,0}, {6,-4}, {6,4} }, sf::PrimitiveType::Triangles);
+		else
+			draw({ {12,0}, {4,-4}, {4,4} }, sf::PrimitiveType::Triangles);
 		break;
 
 	default:

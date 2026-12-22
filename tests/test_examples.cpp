@@ -588,6 +588,31 @@ TEST_CASE("Esempio: convertitore boost", "[examples]")
 	CHECK(v.span() < 0.5);
 }
 
+TEST_CASE("Esempio: convertitore buck", "[examples]")
+{
+	LoadedExample e("convertitore_buck");
+	// All'accensione L5 e C6 risuonano: l'uscita supera il valore finale prima di assestarsi
+	Range startup;
+	e.Run(0.02, [&] { startup.Add(e.V(6)); });
+	CHECK(startup.max > 7.0);
+	e.Run(0.01);
+	Range v, current;
+	e.Run(0.005, [&] { v.Add(e.V(6)); });
+	for (int i = 0; i < 200; i++) // 4 periodi dell'onda quadra
+		current.Add(e.Current(5));
+	// Ideale 6 V (12 V per duty cycle 50%), meno meta' della caduta sul diodo
+	CHECK(v.mean() == Approx(5.6).margin(0.1));
+	CHECK(v.span() < 0.05);
+	CHECK(v.mean() / 10.0 == Approx(current.mean()).epsilon(0.02)); // la corrente media va tutta nel carico
+	CHECK(current.min > 0.0); // l'induttore non si scarica mai del tutto (conduzione continua)
+
+	// Nodo di commutazione: 12 V meno la caduta sul MOSFET acceso, poi una caduta di diodo sotto massa
+	Range node;
+	e.Run(0.0002, [&] { node.Add(e.V(3, 1)); });
+	CHECK(node.max == Approx(12.0).margin(0.1));
+	CHECK(node.min == Approx(-0.8).margin(0.05));
+}
+
 // ================================================================ Transistor
 
 TEST_CASE("Esempio: transistor come interruttore", "[examples]")
@@ -665,6 +690,86 @@ TEST_CASE("Esempio: stadio finale push-pull", "[examples]")
 	CHECK(out.max == Approx(5.0 - 0.8).margin(0.12));
 	CHECK(out.min == Approx(-(5.0 - 0.8)).margin(0.12)); // simmetrico: NPN e PNP lavorano uguali
 	CHECK(nearZero < 0.02);                              // il tratto piatto della distorsione di incrocio
+}
+
+// ================================================================ MOSFET
+
+TEST_CASE("Esempio: MOSFET come interruttore", "[examples]")
+{
+	LoadedExample e("mosfet_interruttore");
+	e.Run(0.1);
+	Range drainOn, drainOff, current;
+	for (int i = 0; i < 400; i++) // due periodi dell'onda quadra
+	{
+		const double i2 = e.Current(2);
+		current.Add(i2);
+		(e.V(6) > 0.0 ? drainOn : drainOff).Add(e.V(4, 1));
+	}
+	INFO("drain acceso " << drainOn.max << ", spento " << drainOff.min << " .. " << drainOff.max);
+	// Acceso: resistenza 1 / (K * (VGS - Vth)) = 1 / (1 * 8) = 0.125 ohm, al massimo 0.52 A
+	CHECK(drainOn.max == Approx(0.125 * current.max).epsilon(0.05));
+	// Spento: il diodo tiene il drain a 12 V piu' la sua caduta, mai oltre
+	CHECK(drainOff.max == Approx(12.8).margin(0.1));
+	CHECK(drainOff.min > 12.0);
+	// La corrente sale e scende senza mai invertirsi, sotto il massimo 12 V / 20 ohm
+	CHECK(current.min > 0.0);
+	CHECK(current.max < 0.6);
+	// Per due costanti di tempo per semiperiodo l'escursione e' grande ma non completa
+	CHECK(current.span() == Approx(0.48).margin(0.03));
+}
+
+TEST_CASE("Esempio: amplificatore a source comune", "[examples]")
+{
+	LoadedExample e("amplificatore_source_comune");
+	const double id = e.Current(4);
+	CHECK(id == Approx(0.94e-3).epsilon(0.02));
+	CHECK(e.V(1, 1) - e.V(1, 2) > e.V(1, 0) - e.V(1, 2) - 2.0); // saturazione: VDS > VGS - Vth
+
+	// Guadagno gm * (RD || RL || ro), con gm = radice(2 K ID (1 + lambda VDS))
+	const double vds = e.V(1, 1) - e.V(1, 2);
+	const double gm = std::sqrt(2.0 * 0.01 * id * (1.0 + 0.01 * vds));
+	const double ro = (1.0 + 0.01 * vds) / (0.01 * id);
+	const double load = 1.0 / (1.0 / 6800.0 + 1.0 / 100000.0 + 1.0 / ro);
+	const auto bypassed = Response(e, 1000.0, 0.01, 10, [&] { return e.V(11); }, [&] { return e.V(8); });
+	CHECK(gm == Approx(4.4e-3).epsilon(0.02));
+	CHECK(std::abs(bypassed) == Approx(gm * load).epsilon(0.03));
+	CHECK(std::abs(bypassed) == Approx(27.0).margin(1.0));
+	CHECK(std::abs(Degrees(bypassed)) == Approx(180.0).margin(2.0));
+
+	// Senza il condensatore sul source: gm * carico / (1 + gm * RS)
+	e.Toggle(9);
+	const auto open = Response(e, 1000.0, 0.05, 10, [&] { return e.V(11); }, [&] { return e.V(8); });
+	CHECK(std::abs(open) == Approx(gm * load / (1.0 + gm * 1000.0)).epsilon(0.05));
+	CHECK(std::abs(open) == Approx(5.0).margin(0.3));
+}
+
+TEST_CASE("Esempio: inverter CMOS", "[examples]")
+{
+	LoadedExample e("inverter_cmos");
+	e.Run(0.125); // ingresso al massimo: la finestra non comincia su uno scatto
+	Range high, low;
+	std::vector<double> crossings;
+	double lastIn = 0.0, lastOut = 0.0;
+	bool started = false;
+	e.Run(0.2, [&] {
+		const double in = e.V(3), out = e.V(2, 1);
+		if (in < 1.9) high.Add(out);  // canale N spento: uscita a 5 V
+		if (in > 3.1) low.Add(out);   // canale P spento: uscita a 0 V
+		if (started && (lastOut - 2.5) * (out - 2.5) <= 0.0 && lastOut != out)
+			crossings.push_back(lastIn + (in - lastIn) * (2.5 - lastOut) / (out - lastOut));
+		lastIn = in; lastOut = out; started = true;
+	});
+	CHECK(high.min == Approx(5.0).margin(1e-6));
+	CHECK(low.max == Approx(0.0).margin(1e-6));
+	// Due MOSFET uguali: lo scatto e' a meta' alimentazione, due volte per periodo
+	REQUIRE(crossings.size() == 4);
+	for (const double v : crossings)
+		CHECK(v == Approx(2.5).margin(0.05));
+
+	// Fuori dalla commutazione (di nuovo con l'ingresso al massimo) nessuna corrente scorre fra
+	// alimentazione e massa: resta solo la perdita GMIN
+	CHECK(e.V(3) > 4.9);
+	CHECK(std::abs(e.Current(2)) < 1e-8);
 }
 
 // ================================================================ Oscillatori e multivibratori
@@ -775,7 +880,9 @@ TEST_CASE("Esempio: porte logiche, tabella della verita'", "[examples]")
 	const Gate gate = GENERATE(
 		Gate{ "porta_or", 5, 0, [](bool a, bool b) { return a || b; } },
 		Gate{ "porta_and", 5, 1, [](bool a, bool b) { return a && b; } },
-		Gate{ "porta_nand", 8, 1, [](bool a, bool b) { return !(a && b); } });
+		Gate{ "porta_nand", 8, 1, [](bool a, bool b) { return !(a && b); } },
+		Gate{ "porta_nand_cmos", 3, 1, [](bool a, bool b) { return !(a && b); } },
+		Gate{ "porta_nor_cmos", 5, 1, [](bool a, bool b) { return !(a || b); } });
 	INFO(gate.file);
 
 	LoadedExample e(gate.file);

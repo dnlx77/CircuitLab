@@ -107,6 +107,18 @@ TEST_CASE("Salvataggio: i valori dei componenti sopravvivono a Save e Load", "[s
 		ChangeEveryValue(a);
 		CheckRoundTrip(a, b);
 	}
+	SECTION("MOSFET canale N")
+	{
+		Mosfet a(2.0, 0.1), b(1.0, 0.5);
+		ChangeEveryValue(a);
+		CheckRoundTrip(a, b);
+	}
+	SECTION("MOSFET canale P")
+	{
+		Mosfet a(2.0, 0.1, true), b(2.0, 0.1, true);
+		ChangeEveryValue(a);
+		CheckRoundTrip(a, b);
+	}
 	SECTION("massa")
 	{
 		Ground a, b;
@@ -167,7 +179,7 @@ TEST_CASE("Salvataggio: ogni tipo di componente ha un nome nel file e lo ritrova
 		ComponentType::resistor, ComponentType::voltageGenerator, ComponentType::ground,
 		ComponentType::capacitor, ComponentType::inductor, ComponentType::switchComponent,
 		ComponentType::diode, ComponentType::transformer, ComponentType::changeoverSwitch,
-		ComponentType::transistor, ComponentType::transistorPnp,
+		ComponentType::transistor, ComponentType::transistorPnp, ComponentType::mosfetN, ComponentType::mosfetP,
 	};
 	std::map<std::string, ComponentType> names;
 	for (ComponentType type : types)

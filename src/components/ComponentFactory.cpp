@@ -4,6 +4,7 @@
 #include "Components/Diode.h"
 #include "Components/Ground.h"
 #include "Components/Inductor.h"
+#include "Components/Mosfet.h"
 #include "Components/Resistor.h"
 #include "Components/Switch.h"
 #include "Components/Transformer.h"
@@ -21,6 +22,7 @@
 //   - transformer:   L1 = L2 = 1 mH, k = 0.999 (accoppiamento 1:1 quasi ideale)
 //   - changeoverSwitch: comune sulla via 1
 //   - transistor:    Is = 1e-14 A, BF = 100 (NPN generico; transistorPnp: stessi valori, PNP)
+//   - mosfetN:       Vth = 2 V, K = 0.1 A/V^2 (piccolo MOSFET di segnale; mosfetP: stessi valori, canale P)
 std::unique_ptr<CircuitLab::Component> CircuitLab::MakeComponent(ComponentType type)
 {
 	switch (type) {
@@ -35,6 +37,8 @@ std::unique_ptr<CircuitLab::Component> CircuitLab::MakeComponent(ComponentType t
 	case ComponentType::changeoverSwitch:	return std::make_unique<ChangeoverSwitch>(false);
 	case ComponentType::transistor:			return std::make_unique<Transistor>();
 	case ComponentType::transistorPnp:		return std::make_unique<Transistor>(1e-14, 100.0, true);
+	case ComponentType::mosfetN:			return std::make_unique<Mosfet>();
+	case ComponentType::mosfetP:			return std::make_unique<Mosfet>(2.0, 0.1, true);
 	default:								return nullptr;
 	}
 }
