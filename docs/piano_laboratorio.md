@@ -42,7 +42,7 @@ Ogni passo si chiude con test automatici o con una prova a schermo.
    Di riflesso, anche nello schema si potrà cancellare un filo.
 2. **Componenti** (fatto). Batteria, LED, lampadina, multimetro: modello, simbolo, salvataggio, test.
 3. **Banco** (fatto). Pulsante Schema / Laboratorio, cassetto, trascinamento dei pezzi, cavetti da attaccare e staccare.
-4. **Vita sul banco.** Accensione, LED e lampadina luminosi, letture del multimetro, avvisi a parole
+4. **Vita sul banco** (fatto). Accensione, LED e lampadina luminosi, letture del multimetro, avvisi a parole
    (cortocircuito, troppa corrente nel LED).
 5. **Le due viste insieme.** Collegamenti allineati nei due sensi, posizioni del banco salvate nel file,
    annulla e ripeti. Il necessario è arrivato con il passo 3; resta da rifinire (per esempio la disposizione

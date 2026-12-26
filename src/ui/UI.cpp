@@ -1382,18 +1382,21 @@ void CircuitLab::UI::DrawToolbar()
 	viewButton("Laboratorio", true);
 	ImGui::SameLine(0.0f, 24.0f);
 
+	// Sul banco c'è solo l'interruttore generale, e le impostazioni di simulazione restano nascoste
+	if (m_labActive)
+	{
+		stateButton("Accendi", SimulationStatus::running, status != SimulationStatus::running);
+		ImGui::SameLine();
+		stateButton("Spegni", SimulationStatus::stopped, status != SimulationStatus::stopped);
+		ImGui::End();
+		return;
+	}
+
 	stateButton("Avvia", SimulationStatus::running, status != SimulationStatus::running);
 	ImGui::SameLine();
 	stateButton("Pausa", SimulationStatus::paused, status == SimulationStatus::running);
 	ImGui::SameLine();
 	stateButton("Stop", SimulationStatus::stopped, status != SimulationStatus::stopped);
-
-	// Sul banco le impostazioni di simulazione restano nascoste
-	if (m_labActive)
-	{
-		ImGui::End();
-		return;
-	}
 
 	ImGui::SameLine(0.0f, 24.0f);
 	ImGui::AlignTextToFramePadding();
@@ -1464,7 +1467,11 @@ void CircuitLab::UI::DrawStatusBar()
 		m_speedSampleSim = simNow;
 	}
 	// %.3g e non %.1f: alle velocità lente (0.01x) una sola cifra decimale mostrerebbe "0.0x"
-	ImGui::Text("%s  |  Tempo simulato: %s  (%.3gx)", statusName, FormatEngineering(simNow, "s").c_str(), m_measuredSpeed);
+	if (m_labActive)
+		ImGui::TextUnformatted(status == SimulationStatus::stopped ? "Banco spento" :
+			status == SimulationStatus::paused ? "Banco in pausa" : "Banco acceso");
+	else
+		ImGui::Text("%s  |  Tempo simulato: %s  (%.3gx)", statusName, FormatEngineering(simNow, "s").c_str(), m_measuredSpeed);
 
 	ImGui::SameLine();
 	if (m_currentFilePath.empty())
@@ -1477,9 +1484,8 @@ void CircuitLab::UI::DrawStatusBar()
 	}
 
 	const char *message = SimulationMessage(m_simulationOutput.simRes);
-	// Sul banco un circuito incompleto è la normalità
-	if (m_labActive && (m_simulationOutput.simRes == SimulationResult::disconnected_terminal ||
-		m_simulationOutput.simRes == SimulationResult::empty_circuit))
+	// Sul banco gli avvisi li dà il banco stesso, con parole sue
+	if (m_labActive)
 		message = nullptr;
 
 	if (message)

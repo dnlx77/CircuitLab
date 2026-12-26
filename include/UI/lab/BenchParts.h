@@ -2,17 +2,22 @@
 #include <string>
 #include <SFML/Graphics.hpp>
 
+#include "UI/lab/BenchLife.h"
 #include "UI/lab/BenchTypes.h"
 
 namespace CircuitLab::Lab {
 
 	// Il disegno del banco: qui e solo qui si decide l'aspetto dei pezzi e dei cavetti
 
-	// Un pezzo con i suoi morsetti, centrato sull'origine di states.transform
-	void DrawPart(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states);
+	// Un pezzo con i suoi morsetti, centrato sull'origine di states.transform; life dice se è
+	// acceso, in sofferenza o cosa mostra il suo schermo
+	void DrawPart(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states,
+		const PartLife &life = {});
 
-	// La scritta sotto a un pezzo (sigla e valore), da disegnare dopo i cavetti perché non la coprano
-	void DrawPartLabel(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states);
+	// Ciò che i cavetti non devono coprire: la scritta sotto al pezzo (sigla e valore) e lo schermo
+	// del multimetro. Si disegna dopo i cavetti
+	void DrawPartLabel(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states,
+		const PartLife &life = {});
 
 	// Testo (UTF-8) centrato sul punto dato
 	void DrawLabel(sf::RenderTarget &target, const sf::Font &font, const std::string &text, sf::Vector2f center,

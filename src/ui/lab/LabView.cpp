@@ -34,6 +34,7 @@ namespace {
 	const sf::Color MAT(52, 86, 76);
 	const sf::Color MAT_DOT(72, 112, 100);
 	const sf::Color HIGHLIGHT(255, 222, 80);
+	const sf::Color ALARM(255, 120, 90);
 
 	float Distance(const Vec2 &a, const Vec2 &b) { return (a - b).Length(); }
 
@@ -633,6 +634,7 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 	const Snapshot snapshot = m_host.snapshot();
 	const sf::View view = View();
 	const Vec2 mouse = WorldAt(window, m_mousePixel);
+	const Life life = ComputeLife(snapshot, m_host.power());
 
 	window.setView(view);
 	DrawBench(window);
@@ -641,10 +643,13 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 	{
 		sf::RenderStates states;
 		states.transform.translate(ToSf(part.position));
+		const PartLife partLife = life.Of(part.id);
+		const sf::Vector2f box = ToSf(ShapeOf(part.type).size) + sf::Vector2f(14.0f, 14.0f);
+		if (partLife.overload)
+			DrawRoundedBox(window, {}, box, 12.0f, sf::Color(230, 60, 40, 70), states, ALARM, 3.0f);
 		if (m_selectedPart == part.id)
-			DrawRoundedBox(window, {}, ToSf(ShapeOf(part.type).size) + sf::Vector2f(14.0f, 14.0f), 12.0f,
-				sf::Color::Transparent, states, HIGHLIGHT, 2.0f);
-		DrawPart(window, m_font, part, states);
+			DrawRoundedBox(window, {}, box, 12.0f, sf::Color::Transparent, states, HIGHLIGHT, 2.0f);
+		DrawPart(window, m_font, part, states, partLife);
 	}
 
 	DrawCables(window, snapshot, mouse);
@@ -652,12 +657,13 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 	{
 		sf::RenderStates states;
 		states.transform.translate(ToSf(part.position));
-		DrawPartLabel(window, m_font, part, states);
+		DrawPartLabel(window, m_font, part, states, life.Of(part.id));
 	}
 
 	// Cassetto in pixel di finestra, poi il pezzo che se ne sta tirando fuori
 	window.setView(sf::View(sf::FloatRect({ 0.0f, 0.0f }, sf::Vector2f(m_windowSize))));
 	DrawDrawer(window);
+	DrawWarnings(window, life.warnings);
 
 	if (m_action.gesture == Gesture::newPart && m_action.moved)
 	{
@@ -668,6 +674,25 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 		states.transform.translate(sf::Vector2f(m_mousePixel));
 		states.transform.scale({ m_zoom, m_zoom });
 		DrawPart(window, m_font, ghost, states);
+	}
+}
+
+// Gli avvisi a parole, in basso al centro del banco
+void CircuitLab::Lab::LabView::DrawWarnings(sf::RenderWindow &window, const std::vector<std::string> &warnings) const
+{
+	constexpr unsigned int SIZE = 15;
+	constexpr float HEIGHT = 30.0f;
+	const float left = m_canvas.position.x + DRAWER_WIDTH;
+	const float centre = (left + m_canvas.position.x + m_canvas.size.x) / 2.0f;
+	float y = m_canvas.position.y + m_canvas.size.y - 12.0f - HEIGHT / 2.0f;
+
+	for (auto it = warnings.rbegin(); it != warnings.rend(); ++it, y -= HEIGHT + 6.0f)
+	{
+		const sf::Text measure(m_font, sf::String::fromUtf8(it->begin(), it->end()), SIZE);
+		const float width = measure.getLocalBounds().size.x + 30.0f;
+		DrawRoundedBox(window, { centre, y }, { width, HEIGHT }, 8.0f, sf::Color(150, 36, 28, 240),
+			sf::RenderStates::Default, ALARM, 2.0f);
+		DrawLabel(window, m_font, *it, { centre, y }, SIZE, sf::Color::White);
 	}
 }
 

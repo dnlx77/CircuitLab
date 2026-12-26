@@ -52,6 +52,16 @@ void CircuitLab::UI::CreateLabView()
 		ImGui::PopID();
 		ImGui::PopItemWidth();
 	};
+	host.power = [this]()
+	{
+		Lab::Power power;
+		power.on = m_onGetSimulationStatus() != SimulationStatus::stopped;
+		power.result = m_simulationOutput.simRes;
+		for (const auto &[terminal, current] : m_simulationOutput.terminalCurrent)
+			if (terminal.second == 0)
+				power.current[terminal.first] = current;
+		return power;
+	};
 	m_lab = std::make_unique<Lab::LabView>(m_font, std::move(host));
 }
 

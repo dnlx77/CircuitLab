@@ -4,6 +4,7 @@
 #include <string>
 #include <SFML/Graphics.hpp>
 
+#include "UI/lab/BenchLife.h"
 #include "UI/lab/BenchTypes.h"
 
 namespace CircuitLab::Lab {
@@ -24,6 +25,7 @@ namespace CircuitLab::Lab {
 			std::function<void(int)> toggleSwitch;
 			std::function<void(int, ComponentValue, double)> setValue;
 			std::function<void(int)> drawValueFields;           // campi ImGui delle proprietà di un pezzo
+			std::function<Power()> power;                       // banco acceso e correnti dei pezzi
 		};
 
 		LabView(const sf::Font &font, Host host);
@@ -102,5 +104,6 @@ namespace CircuitLab::Lab {
 		void DrawBench(sf::RenderWindow &window) const;
 		void DrawCables(sf::RenderWindow &window, const Snapshot &snapshot, Vec2 mouse) const;
 		void DrawDrawer(sf::RenderWindow &window) const;
+		void DrawWarnings(sf::RenderWindow &window, const std::vector<std::string> &warnings) const;
 	};
 }

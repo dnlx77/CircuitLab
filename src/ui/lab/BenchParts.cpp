@@ -113,10 +113,47 @@ namespace {
 			CircuitLab::Lab::DrawRoundedBox(target, { x, 0.0f }, { 7.0f, 28.0f }, 0.5f, color, states);
 	}
 
-	void DrawLed(sf::RenderTarget &target, const PartState &part, const sf::RenderStates &states)
+	// Alone di luce: opaco al centro e trasparente al bordo, sommato a quello che c'è sotto
+	void Glow(sf::RenderTarget &target, sf::RenderStates states, sf::Vector2f center, float radius, sf::Color color, float strength)
 	{
-		static const sf::Color COLORS[] = { sf::Color(190, 40, 34), sf::Color(198, 160, 0), sf::Color(30, 140, 60), sf::Color(36, 90, 190) };
-		const sf::Color color = COLORS[std::clamp(part.variant, 0, 3)];
+		constexpr int SIDES = 48;
+		sf::VertexArray fan(sf::PrimitiveType::TriangleFan, SIDES + 2);
+		color.a = static_cast<std::uint8_t>(std::clamp(strength, 0.0f, 1.0f) * 255.0f);
+		fan[0] = sf::Vertex{ center, color };
+		color.a = 0;
+		for (int i = 0; i <= SIDES; i++)
+		{
+			const float angle = 6.2831853f * static_cast<float>(i) / SIDES;
+			fan[i + 1] = sf::Vertex{ center + sf::Vector2f(std::cos(angle), std::sin(angle)) * radius, color };
+		}
+		states.blendMode = sf::BlendAdd;
+		target.draw(fan, states);
+	}
+
+	// Il colore tra quello spento e quello acceso
+	sf::Color Mix(sf::Color off, sf::Color on, float t)
+	{
+		auto channel = [t](std::uint8_t a, std::uint8_t b)
+		{
+			return static_cast<std::uint8_t>(a + (b - a) * std::clamp(t, 0.0f, 1.0f));
+		};
+		return sf::Color(channel(off.r, on.r), channel(off.g, on.g), channel(off.b, on.b), channel(off.a, on.a));
+	}
+
+	// La luminosità vista dall'occhio cresce in fretta alle basse intensità: con la radice anche
+	// pochi mA si notano, restando più corrente = più luce
+	float Perceived(float brightness)
+	{
+		return std::sqrt(std::clamp(brightness, 0.0f, 1.0f));
+	}
+
+	void DrawLed(sf::RenderTarget &target, const PartState &part, const sf::RenderStates &states, const CircuitLab::Lab::PartLife &life)
+	{
+		static const sf::Color COLORS[] = { sf::Color(150, 40, 34), sf::Color(152, 124, 10), sf::Color(30, 110, 55), sf::Color(36, 74, 150) };
+		static const sf::Color LIT[] = { sf::Color(255, 90, 70), sf::Color(255, 224, 40), sf::Color(80, 255, 120), sf::Color(80, 160, 255) };
+		const int variant = std::clamp(part.variant, 0, 3);
+		const float light = Perceived(life.brightness);
+		const sf::Color color = Mix(COLORS[variant], LIT[variant], light);
 
 		Segment(target, states, { -9.0f, 0.0f }, { -18.0f, 40.0f }, 4.0f, METAL);
 		Segment(target, states, { 9.0f, 0.0f }, { 18.0f, 40.0f }, 4.0f, METAL);
@@ -124,18 +161,29 @@ namespace {
 		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, -10.0f }, { 48.0f, 24.0f }, 2.0f, color, states);
 		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, 4.0f }, { 56.0f, 8.0f }, 3.0f, color, states);
 		Circle(target, states, { -9.0f, -30.0f }, 6.0f, sf::Color(255, 255, 255, 90)); // riflesso
+		if (light > 0.0f)
+		{
+			Glow(target, states, { 0.0f, -18.0f }, 40.0f + 40.0f * light, LIT[variant], 0.75f * light);
+			Glow(target, states, { 0.0f, -20.0f }, 18.0f, sf::Color::White, 0.6f * light);
+		}
 	}
 
-	void DrawLamp(sf::RenderTarget &target, const PartState &, const sf::RenderStates &states)
+	void DrawLamp(sf::RenderTarget &target, const PartState &, const sf::RenderStates &states, const CircuitLab::Lab::PartLife &life)
 	{
+		const float light = Perceived(life.brightness);
 		Segment(target, states, { -10.0f, 20.0f }, { -28.0f, 40.0f }, 4.0f, METAL);
 		Segment(target, states, { 10.0f, 20.0f }, { 28.0f, 40.0f }, 4.0f, METAL);
-		Circle(target, states, { 0.0f, -22.0f }, 30.0f, sf::Color(225, 235, 240, 120), METAL, 2.0f);
+		Circle(target, states, { 0.0f, -22.0f }, 30.0f, Mix(sf::Color(225, 235, 240, 120), sf::Color(255, 236, 150, 235), light), METAL, 2.0f);
 		CircuitLab::Lab::DrawThickLine(target, { { -8.0f, 8.0f }, { -9.0f, -20.0f }, { -5.0f, -28.0f }, { 0.0f, -20.0f },
-			{ 5.0f, -28.0f }, { 9.0f, -20.0f }, { 8.0f, 8.0f } }, 2.0f, sf::Color(90, 84, 76), states);
+			{ 5.0f, -28.0f }, { 9.0f, -20.0f }, { 8.0f, 8.0f } }, 2.0f, Mix(sf::Color(90, 84, 76), sf::Color(255, 140, 20), light), states);
 		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, 16.0f }, { 34.0f, 22.0f }, 3.0f, METAL, states, METAL_DARK, 1.0f);
 		for (const float y : { 11.0f, 17.0f, 23.0f })
 			Segment(target, states, { -17.0f, y }, { 17.0f, y - 3.0f }, 1.5f, METAL_DARK);
+		if (light > 0.0f)
+		{
+			Glow(target, states, { 0.0f, -22.0f }, 46.0f + 56.0f * light, sf::Color(255, 210, 90), 0.8f * light);
+			Glow(target, states, { 0.0f, -20.0f }, 18.0f, sf::Color::White, 0.7f * light);
+		}
 	}
 
 	void DrawSwitch(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states)
@@ -152,13 +200,22 @@ namespace {
 		CircuitLab::Lab::DrawLabel(target, font, part.switchClosed ? "CHIUSO" : "APERTO", { 0.0f, 21.0f }, 10, sf::Color::White, states);
 	}
 
-	void DrawMultimeter(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states)
+	// Lo schermo del multimetro: spento mostra i trattini, con troppa corrente diventa rosso
+	void DrawScreen(sf::RenderTarget &target, const sf::Font &font, const sf::RenderStates &states, const CircuitLab::Lab::PartLife &life)
+	{
+		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, -44.0f }, { 94.0f, 34.0f }, 3.0f,
+			life.overload ? sf::Color(240, 150, 120) : sf::Color(176, 200, 164), states);
+		CircuitLab::Lab::DrawLabel(target, font, life.display.empty() ? "- - - -" : life.display, { 0.0f, -44.0f }, 18,
+			sf::Color(20, 32, 20), states);
+	}
+
+	void DrawMultimeter(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states,
+		const CircuitLab::Lab::PartLife &life)
 	{
 		const bool ammeter = part.variant != 0;
 		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, 0.0f }, { 122.0f, 154.0f }, 14.0f, sf::Color(228, 176, 30), states);
 		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, 3.0f }, { 108.0f, 136.0f }, 9.0f, sf::Color(58, 60, 66), states);
-		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, -44.0f }, { 94.0f, 34.0f }, 3.0f, sf::Color(176, 200, 164), states);
-		CircuitLab::Lab::DrawLabel(target, font, "- - - -", { 0.0f, -44.0f }, 18, sf::Color(40, 56, 40), states);
+		DrawScreen(target, font, states, life);
 
 		// Selettore: a sinistra la tensione, a destra la corrente
 		Circle(target, states, { 0.0f, 8.0f }, 19.0f, sf::Color(32, 32, 36), METAL_DARK, 2.0f);
@@ -304,16 +361,17 @@ std::string CircuitLab::Lab::PartName(ComponentType type)
 	return label.substr(0, label.find(" ("));
 }
 
-void CircuitLab::Lab::DrawPart(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states)
+void CircuitLab::Lab::DrawPart(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states,
+	const PartLife &life)
 {
 	switch (part.type)
 	{
 	case ComponentType::battery:         DrawBattery(target, font, part, states); break;
 	case ComponentType::resistor:        DrawResistor(target, part, states); break;
-	case ComponentType::led:             DrawLed(target, part, states); break;
-	case ComponentType::lamp:            DrawLamp(target, part, states); break;
+	case ComponentType::led:             DrawLed(target, part, states, life); break;
+	case ComponentType::lamp:            DrawLamp(target, part, states, life); break;
 	case ComponentType::switchComponent: DrawSwitch(target, font, part, states); break;
-	case ComponentType::multimeter:      DrawMultimeter(target, font, part, states); break;
+	case ComponentType::multimeter:      DrawMultimeter(target, font, part, states, life); break;
 	case ComponentType::ground:          DrawGroundBlock(target, font, states); break;
 	default:                             DrawCard(target, part, states); break;
 	}
@@ -321,8 +379,13 @@ void CircuitLab::Lab::DrawPart(sf::RenderTarget &target, const sf::Font &font, c
 }
 
 // Sotto al pezzo: la sigla (la stessa dello schema) e il valore che non si legge sul disegno
-void CircuitLab::Lab::DrawPartLabel(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states)
+void CircuitLab::Lab::DrawPartLabel(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states,
+	const PartLife &life)
 {
+	// La lettura deve restare leggibile anche con un cavetto che passa sopra lo strumento
+	if (part.type == ComponentType::multimeter)
+		DrawScreen(target, font, states, life);
+
 	std::string text = std::string(ComponentPrefix(part.type)) + std::to_string(part.id);
 	switch (part.type)
 	{

@@ -100,7 +100,7 @@ equazioni di Ebers-Moll), MOSFET a canale N e P in interdizione, saturazione e t
 con drain e source scambiati, convergenza di Newton su circuiti difficili (trigger di Schmitt,
 amplificatore, multivibratore astabile), punto di lavoro DC, circuiti lineari, i collegamenti
 che si tolgono e la modalità banco (circuiti incompleti e senza massa), batteria, LED,
-lampadina e multimetro, e la geometria del banco del laboratorio. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
+lampadina e multimetro, e la geometria, le luci, le letture e gli avvisi del banco del laboratorio. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
 
 ```bash
 msbuild CircuitLab.slnx /p:Configuration=Release /p:Platform=x64
@@ -163,6 +163,10 @@ I pulsanti **Schema** e **Laboratorio** nella barra degli strumenti cambiano vis
 | Click su un interruttore o sul selettore del multimetro | Lo aziona |
 | Click su un pezzo | Mostra le sue proprietà |
 | Rotella / tasto centrale | Zoom / spostamento della vista |
+
+Con **Accendi** il banco prende vita: LED e lampadine si illuminano in base alla corrente e alla
+potenza, il multimetro mostra la lettura (in V o in mA secondo il selettore) e un avviso a parole
+segnala cortocircuiti, troppa corrente in un LED o nel multimetro e lampadine sovralimentate.
 
 Il banco non richiede il simbolo di massa: in un circuito senza massa lo 0 V è il polo negativo
 della batteria, anche quando lo si guarda nello schema.
