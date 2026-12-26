@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <set>
 #include <utility>
 #include <vector>
@@ -122,6 +123,15 @@ namespace CircuitLab {
 		// collegati i terminali che erano nel nodo elettrico del filo, un elenco di gruppi (un
 		// terminale rimasto solo è un gruppo di uno). Vuoto se il filo non si può cancellare.
 		std::vector<std::vector<TerminalRef>> RemoveWire(int linkId);
+
+		// --- Riallineamento (dopo una modifica fatta fuori dal disegno, es. sul banco) ---
+
+		// Fa sì che il disegno unisca esattamente i terminali di ciascun gruppo di groups (quelli
+		// non elencati non sono uniti a nessuno). I gruppi di fili che vanno già bene restano dove
+		// l'utente li ha messi; si rifanno solo quelli che uniscono terminali da separare, e si
+		// aggiungono i fili mancanti. terminalPos dice dove si trova un terminale.
+		void MatchGroups(const std::vector<std::vector<TerminalRef>> &groups,
+			const std::function<Vec2(const TerminalRef &)> &terminalPos);
 
 	private:
 		int AddTapLink(int compId, int termIndex, Vec2 terminalPos, int nvId);

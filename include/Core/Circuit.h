@@ -75,6 +75,9 @@ namespace CircuitLab {
 		// del circuito che non toccano la massa
 		void AssignNodesToFreeTerminals();
 		void StampBenchReferences();
+		// Un circuito con una batteria e nessuna massa (montato sul banco) si simula anche fuori
+		// dalla modalità banco, prendendo come 0 V il polo negativo della batteria
+		bool NeedsBatteryReference() const;
 
 	public:
 		Circuit();

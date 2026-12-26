@@ -159,6 +159,25 @@ TEST_CASE("Banco: batteria, interruttore, resistenza, LED e multimetro", "[lab][
 	CHECK(Drop(simulation, voltmeter) == Approx(2.0).epsilon(0.02));
 }
 
+TEST_CASE("Batteria: senza massa il circuito si risolve anche fuori dalla modalita' banco", "[lab]")
+{
+	Circuit circuit;
+	const int battery = circuit.AddComponent(std::make_unique<Battery>(9.0, 1.0));
+	const int load = circuit.AddComponent(std::make_unique<Resistor>(8.0));
+	Connect(circuit, { { { battery, 0 }, { load, 0 } }, { { load, 1 }, { battery, 1 } } });
+
+	Simulation simulation(circuit, 1e-4);
+	REQUIRE(simulation.Step());
+	CHECK(Drop(simulation, load) == Approx(8.0));
+	CHECK(simulation.Voltage(battery, 1) == Approx(0.0).margin(1e-9));
+
+	// Con una massa il riferimento torna quello, ovunque la si metta
+	const int ground = circuit.AddComponent(std::make_unique<Ground>());
+	Connect(circuit, { { { battery, 0 }, { ground, 0 } } });
+	REQUIRE(simulation.Step());
+	CHECK(simulation.Voltage(battery, 1) == Approx(-8.0));
+}
+
 TEST_CASE("La fabbrica crea i componenti del laboratorio", "[lab]")
 {
 	for (ComponentType type : { ComponentType::battery, ComponentType::led, ComponentType::lamp, ComponentType::multimeter })

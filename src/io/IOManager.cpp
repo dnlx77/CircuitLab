@@ -133,7 +133,10 @@ void CircuitLab::IOManager::Deserialize(const nlohmann::json &j)
 	for (const auto &compViewJson : j["componentsView"])
 	{
 		Vec2 vec(compViewJson["position"][0], compViewJson["position"][1]);
-		m_onComponentViewLoad(loadVsRealNodeMap.at(compViewJson["componentLink"]), compViewJson["name"].get<std::string>(), compViewJson["type"].get<ComponentType>(), vec, compViewJson["rotation"], compViewJson.value("mirrored", false));
+		std::optional<Vec2> benchPosition;
+		if (compViewJson.contains("benchPosition"))
+			benchPosition = Vec2(compViewJson["benchPosition"][0], compViewJson["benchPosition"][1]);
+		m_onComponentViewLoad(loadVsRealNodeMap.at(compViewJson["componentLink"]), compViewJson["name"].get<std::string>(), compViewJson["type"].get<ComponentType>(), vec, compViewJson["rotation"], compViewJson.value("mirrored", false), benchPosition);
 	}
 
 	// 3) Ricrea i link logici tra terminali nel circuito (Core, non UI)

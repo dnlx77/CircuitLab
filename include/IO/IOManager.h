@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 #include "Core/Circuit.h"
@@ -22,7 +23,7 @@ namespace CircuitLab {
 	using fnLinkLoad = std::function<bool(int compId1, int termComp1, int compId2, int termComp2)>;
 
 	// Aggiunge la vista grafica di un componente alla UI
-	using fnComponentViewLoad = std::function<void(int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored)>;
+	using fnComponentViewLoad = std::function<void(int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored, const std::optional<Vec2> &benchPosition)>;
 
 	// Aggiunge una LinkView (un filo da un terminale a un NodeView hub) alla UI.
 	// Restituisce l'ID assegnato alla nuova LinkView.

@@ -56,6 +56,8 @@ void CircuitLab::ComponentView::Save(nlohmann::json & j) const
 	j["position"] = { GetPosition().x, GetPosition().y };
 	j["rotation"] = GetRotation();
 	j["mirrored"] = IsMirrored();
+	if (m_benchPosition)
+		j["benchPosition"] = { m_benchPosition->x, m_benchPosition->y };
 }
 
 namespace {

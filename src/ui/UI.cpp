@@ -594,6 +594,35 @@ void CircuitLab::UI::PlaceNewComponent(ComponentType type, sf::Vector2i pos)
 	SnapComponentToGrid(m_componentViewList.back());
 }
 
+bool CircuitLab::UI::HandleGlobalShortcut(const sf::Event::KeyPressed &key)
+{
+	// Annulla/ripeti da tastiera, convenzione universale: Ctrl+Z annulla,
+	// Ctrl+Y (o Ctrl+Shift+Z, alternativa comune su alcuni editor) ripete.
+	bool ctrlHeld = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl) ||
+		sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RControl);
+	bool shiftHeld = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ||
+		sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift);
+	if (ctrlHeld && key.code == sf::Keyboard::Key::S)
+		m_pendingFileAction = (shiftHeld || m_currentFilePath.empty()) ? FileAction::saveAs : FileAction::save;
+	else if (ctrlHeld && key.code == sf::Keyboard::Key::N)
+		NewCircuit();
+	else if (ctrlHeld && key.code == sf::Keyboard::Key::O)
+		m_pendingFileAction = FileAction::open;
+	else if (ctrlHeld && key.code == sf::Keyboard::Key::Z && !shiftHeld && m_onUndo)
+		m_onUndo();
+	else if (ctrlHeld && ((key.code == sf::Keyboard::Key::Z && shiftHeld) || key.code == sf::Keyboard::Key::Y) && m_onRedo)
+		m_onRedo();
+	else if (key.code == sf::Keyboard::Key::F5)
+		m_onSetSimulationStatus(SimulationStatus::running);
+	else if (key.code == sf::Keyboard::Key::F6)
+		m_onSetSimulationStatus(SimulationStatus::paused);
+	else if (key.code == sf::Keyboard::Key::F7)
+		m_onSetSimulationStatus(SimulationStatus::stopped);
+	else
+		return false;
+	return true;
+}
+
 void CircuitLab::UI::HandleEvents()
 {
 	// --- Gestione eventi ---
@@ -606,6 +635,14 @@ void CircuitLab::UI::HandleEvents()
 
 		else if (const auto *resizedEvent = event->getIf<sf::Event::Resized>())
 			HandleResize(resizedEvent->size.x, resizedEvent->size.y);
+
+		// Sul banco i gesti sono un'altra cosa: li gestisce la vista del laboratorio
+		else if (m_labActive)
+		{
+			const auto *key = event->getIf<sf::Event::KeyPressed>();
+			if (!key || !HandleGlobalShortcut(*key))
+				m_lab->HandleEvent(*event, m_window);
+		}
 
 		else if (const auto *mouseEvent = event->getIf<sf::Event::MouseButtonPressed>())
 		{
@@ -1038,28 +1075,7 @@ void CircuitLab::UI::HandleEvents()
 				m_onToggleSwitch(m_selectedComponent.compId);
 			}
 
-			// Annulla/ripeti da tastiera, convenzione universale: Ctrl+Z annulla,
-			// Ctrl+Y (o Ctrl+Shift+Z, alternativa comune su alcuni editor) ripete.
-			bool ctrlHeld = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl) ||
-				sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RControl);
-			bool shiftHeld = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ||
-				sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift);
-			if (ctrlHeld && keyboardEvent->code == sf::Keyboard::Key::S)
-				m_pendingFileAction = (shiftHeld || m_currentFilePath.empty()) ? FileAction::saveAs : FileAction::save;
-			else if (ctrlHeld && keyboardEvent->code == sf::Keyboard::Key::N)
-				NewCircuit();
-			else if (ctrlHeld && keyboardEvent->code == sf::Keyboard::Key::O)
-				m_pendingFileAction = FileAction::open;
-			else if (ctrlHeld && keyboardEvent->code == sf::Keyboard::Key::Z && !shiftHeld && m_onUndo)
-				m_onUndo();
-			else if (ctrlHeld && ((keyboardEvent->code == sf::Keyboard::Key::Z && shiftHeld) || keyboardEvent->code == sf::Keyboard::Key::Y) && m_onRedo)
-				m_onRedo();
-			else if (keyboardEvent->code == sf::Keyboard::Key::F5)
-				m_onSetSimulationStatus(SimulationStatus::running);
-			else if (keyboardEvent->code == sf::Keyboard::Key::F6)
-				m_onSetSimulationStatus(SimulationStatus::paused);
-			else if (keyboardEvent->code == sf::Keyboard::Key::F7)
-				m_onSetSimulationStatus(SimulationStatus::stopped);
+			HandleGlobalShortcut(*keyboardEvent);
 		}
 	}
 }
@@ -1180,7 +1196,8 @@ void CircuitLab::UI::DrawMainMenuBar()
 		ImGui::EndMenu();
 	}
 
-	if (ImGui::BeginMenu("Componenti"))
+	// Sul banco i pezzi si prendono dal cassetto
+	if (ImGui::BeginMenu("Componenti", !m_labActive))
 	{
 		ImGui::TextDisabled("Scegli un componente, poi click sul canvas per posarlo.");
 		constexpr float ICON_SIZE = static_cast<float>(PALETTE_ICON_SIZE);
@@ -1349,11 +1366,34 @@ void CircuitLab::UI::DrawToolbar()
 			m_onSetSimulationStatus(target);
 	};
 
+	auto viewButton = [&](const char *label, bool lab)
+	{
+		const bool active = m_labActive == lab;
+		if (active)
+			ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+		const bool clicked = ImGui::Button(label);
+		if (active)
+			ImGui::PopStyleColor();
+		if (clicked && !active)
+			SetLabActive(lab);
+	};
+	viewButton("Schema", false);
+	ImGui::SameLine();
+	viewButton("Laboratorio", true);
+	ImGui::SameLine(0.0f, 24.0f);
+
 	stateButton("Avvia", SimulationStatus::running, status != SimulationStatus::running);
 	ImGui::SameLine();
 	stateButton("Pausa", SimulationStatus::paused, status == SimulationStatus::running);
 	ImGui::SameLine();
 	stateButton("Stop", SimulationStatus::stopped, status != SimulationStatus::stopped);
+
+	// Sul banco le impostazioni di simulazione restano nascoste
+	if (m_labActive)
+	{
+		ImGui::End();
+		return;
+	}
 
 	ImGui::SameLine(0.0f, 24.0f);
 	ImGui::AlignTextToFramePadding();
@@ -1436,10 +1476,22 @@ void CircuitLab::UI::DrawStatusBar()
 			ImGui::SetTooltip("%s", m_currentFilePath.c_str());
 	}
 
-	if (const char *message = SimulationMessage(m_simulationOutput.simRes))
+	const char *message = SimulationMessage(m_simulationOutput.simRes);
+	// Sul banco un circuito incompleto è la normalità
+	if (m_labActive && (m_simulationOutput.simRes == SimulationResult::disconnected_terminal ||
+		m_simulationOutput.simRes == SimulationResult::empty_circuit))
+		message = nullptr;
+
+	if (message)
 	{
 		ImGui::SameLine();
 		ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "|  %s", message);
+	}
+	else if (m_labActive)
+	{
+		ImGui::SameLine();
+		const ImVec4 color = m_lab->HasWarning() ? ImVec4(1.0f, 0.45f, 0.35f, 1.0f) : ImVec4(1.0f, 0.87f, 0.2f, 1.0f);
+		ImGui::TextColored(color, "|  %s", m_lab->StatusText().c_str());
 	}
 	else if (m_placingType.has_value())
 	{
@@ -1449,7 +1501,8 @@ void CircuitLab::UI::DrawStatusBar()
 
 	// Zoom, allineato a destra
 	char zoomText[24];
-	std::snprintf(zoomText, sizeof(zoomText), "Zoom: %d%%", static_cast<int>(std::lround(m_zoom * 100.0f)));
+	const float zoom = m_labActive ? m_lab->GetZoom() : m_zoom;
+	std::snprintf(zoomText, sizeof(zoomText), "Zoom: %d%%", static_cast<int>(std::lround(zoom * 100.0f)));
 	ImGui::SameLine(static_cast<float>(m_width) - ImGui::CalcTextSize(zoomText).x - 16.0f);
 	ImGui::TextUnformatted(zoomText);
 
@@ -1607,70 +1660,7 @@ void CircuitLab::UI::DrawComponentPopup()
 				MirrorComponent(compId);
 		}
 
-		std::map<ComponentValue, double> values = m_onGetComponentValues(compId);
-		for (auto &[key, value] : values)
-		{
-			std::string label(ComponentValueToString(key));
-
-			// Colore del LED e funzione del multimetro sono scelte, non numeri
-			if (key == ComponentValue::ledColor || key == ComponentValue::meterMode)
-			{
-				static const char *const colors[] = { "Rosso", "Giallo", "Verde", "Blu" };
-				static const char *const modes[] = { "Tensione (V)", "Corrente (A)" };
-				const bool isColor = key == ComponentValue::ledColor;
-				int index = static_cast<int>(value);
-				if (ImGui::Combo(label.c_str(), &index, isColor ? colors : modes,
-					static_cast<int>(isColor ? std::size(colors) : std::size(modes))))
-				{
-					PushUndo();
-					value = index;
-					m_onSetComponentValues(compId, values);
-				}
-				continue;
-			}
-			// %.6g e non %.6f: con 6 decimali fissi qualunque valore sotto 1e-6
-			// (un condensatore da 470 nF, Is = 1e-14 del diodo) si vedeva come
-			// "0.000000" pur essendo salvato correttamente nel circuito, e sembrava
-			// azzerato. %g passa da solo alla notazione scientifica ("4.7e-07").
-			ImGui::InputDouble(label.c_str(), &value, 0.0, 0.0, "%.6g");
-			if (ImGui::IsItemDeactivatedAfterEdit())
-			{
-				PushUndo();
-				values.at(key) = value;
-				m_onSetComponentValues(compId, values);
-			}
-
-			// Per valori piccoli o grandi la notazione scientifica è scomoda da
-			// leggere: si affianca la forma con prefisso SI ("= 470 nF", "= 1 kOhm").
-			const char *unit = ComponentValueUnit(key);
-			if (unit[0] != '\0' && value != 0.0 && (std::abs(value) < 1e-3 || std::abs(value) >= 1e3))
-				ImGui::TextDisabled("= %s", FormatEngineering(value, unit).c_str());
-		}
-
-		// Combo box waveform — visibile solo per VoltageGenerator
-		WaveFormType currentWaveForm = m_onGetWaveFormType(compId);
-		if (currentWaveForm != WaveFormType::none)
-		{
-			const char *waveFormNames[] = { "DC", "Sine", "Square" };
-			WaveFormType waveFormValues[] = {
-				WaveFormType::dcWaveForm,
-				WaveFormType::sineWaveForm,
-				WaveFormType::squareWaveForm
-			};
-
-			constexpr int waveFormCount = static_cast<int>(std::size(waveFormNames));
-
-			int currentIndex = 0;
-			for (int i = 0; i < waveFormCount; i++)
-				if (waveFormValues[i] == currentWaveForm)
-					currentIndex = i;
-
-			if (ImGui::Combo("Waveform", &currentIndex, waveFormNames, waveFormCount))
-			{
-				PushUndo();
-				m_onSetWaveFormType(compId, waveFormValues[currentIndex]);
-			}
-		}
+		DrawComponentValueFields(compId);
 
 		ImGui::PopID();
 		ImGui::PopItemWidth();
@@ -1681,6 +1671,74 @@ void CircuitLab::UI::DrawComponentPopup()
 	if (!open)
 	{
 		m_selectedComponent.Reset();
+	}
+}
+
+void CircuitLab::UI::DrawComponentValueFields(int compId)
+{
+	std::map<ComponentValue, double> values = m_onGetComponentValues(compId);
+	for (auto &[key, value] : values)
+	{
+		std::string label(ComponentValueToString(key));
+
+		// Colore del LED e funzione del multimetro sono scelte, non numeri
+		if (key == ComponentValue::ledColor || key == ComponentValue::meterMode)
+		{
+			static const char *const colors[] = { "Rosso", "Giallo", "Verde", "Blu" };
+			static const char *const modes[] = { "Tensione (V)", "Corrente (A)" };
+			const bool isColor = key == ComponentValue::ledColor;
+			int index = static_cast<int>(value);
+			if (ImGui::Combo(label.c_str(), &index, isColor ? colors : modes,
+				static_cast<int>(isColor ? std::size(colors) : std::size(modes))))
+			{
+				PushUndo();
+				value = index;
+				m_onSetComponentValues(compId, values);
+			}
+			continue;
+		}
+		// %.6g e non %.6f: con 6 decimali fissi qualunque valore sotto 1e-6
+		// (un condensatore da 470 nF, Is = 1e-14 del diodo) si vedeva come
+		// "0.000000" pur essendo salvato correttamente nel circuito, e sembrava
+		// azzerato. %g passa da solo alla notazione scientifica ("4.7e-07").
+		ImGui::InputDouble(label.c_str(), &value, 0.0, 0.0, "%.6g");
+		if (ImGui::IsItemDeactivatedAfterEdit())
+		{
+			PushUndo();
+			values.at(key) = value;
+			m_onSetComponentValues(compId, values);
+		}
+
+		// Per valori piccoli o grandi la notazione scientifica è scomoda da
+		// leggere: si affianca la forma con prefisso SI ("= 470 nF", "= 1 kOhm").
+		const char *unit = ComponentValueUnit(key);
+		if (unit[0] != '\0' && value != 0.0 && (std::abs(value) < 1e-3 || std::abs(value) >= 1e3))
+			ImGui::TextDisabled("= %s", FormatEngineering(value, unit).c_str());
+	}
+
+	// Combo box waveform — visibile solo per VoltageGenerator
+	WaveFormType currentWaveForm = m_onGetWaveFormType(compId);
+	if (currentWaveForm != WaveFormType::none)
+	{
+		const char *waveFormNames[] = { "Continua", "Sinusoide", "Quadra" };
+		WaveFormType waveFormValues[] = {
+			WaveFormType::dcWaveForm,
+			WaveFormType::sineWaveForm,
+			WaveFormType::squareWaveForm
+		};
+
+		constexpr int waveFormCount = static_cast<int>(std::size(waveFormNames));
+
+		int currentIndex = 0;
+		for (int i = 0; i < waveFormCount; i++)
+			if (waveFormValues[i] == currentWaveForm)
+				currentIndex = i;
+
+		if (ImGui::Combo("Forma d'onda", &currentIndex, waveFormNames, waveFormCount))
+		{
+			PushUndo();
+			m_onSetWaveFormType(compId, waveFormValues[currentIndex]);
+		}
 	}
 }
 
@@ -2587,27 +2645,27 @@ std::string_view CircuitLab::UI::ComponentValueToString(CircuitLab::ComponentVal
 {
 	switch (value)
 	{
-	case ComponentValue::resistance: return "Resistance";
-	case ComponentValue::voltage:    return "Voltage";
-	case ComponentValue::amplitude:  return "Amplitude";
-	case ComponentValue::frequency:  return "Frequency";
-	case ComponentValue::phase:      return "Phase";
-	case ComponentValue::capacitance: return "Capacitance";
-	case ComponentValue::inductance: return "Inductance";
-	case ComponentValue::saturationCurrent: return "Sat. current (Is)";
-	case ComponentValue::emissionCoefficient: return "Emission coeff. (n)";
-	case ComponentValue::primaryInductance: return "Primary inductance (L1)";
-	case ComponentValue::secondaryInductance: return "Secondary inductance (L2)";
-	case ComponentValue::couplingCoefficient: return "Coupling (k)";
-	case ComponentValue::forwardCurrentGain: return "Forward gain (BF)";
-	case ComponentValue::thresholdVoltage: return "Threshold (Vth)";
-	case ComponentValue::transconductance: return "Transconductance (K, A/V^2)";
+	case ComponentValue::resistance: return "Resistenza";
+	case ComponentValue::voltage:    return "Tensione";
+	case ComponentValue::amplitude:  return "Ampiezza";
+	case ComponentValue::frequency:  return "Frequenza";
+	case ComponentValue::phase:      return "Fase";
+	case ComponentValue::capacitance: return "Capacita'";
+	case ComponentValue::inductance: return "Induttanza";
+	case ComponentValue::saturationCurrent: return "Corr. saturazione (Is)";
+	case ComponentValue::emissionCoefficient: return "Coeff. emissione (n)";
+	case ComponentValue::primaryInductance: return "Induttanza primario (L1)";
+	case ComponentValue::secondaryInductance: return "Induttanza secondario (L2)";
+	case ComponentValue::couplingCoefficient: return "Accoppiamento (k)";
+	case ComponentValue::forwardCurrentGain: return "Guadagno (BF)";
+	case ComponentValue::thresholdVoltage: return "Soglia (Vth)";
+	case ComponentValue::transconductance: return "Transconduttanza (K, A/V^2)";
 	case ComponentValue::internalResistance: return "Resistenza interna";
 	case ComponentValue::ledColor: return "Colore";
 	case ComponentValue::nominalVoltage: return "Tensione nominale";
 	case ComponentValue::nominalPower: return "Potenza nominale";
 	case ComponentValue::meterMode: return "Misura";
-	default:                         return "Unknown";
+	default:                         return "Sconosciuto";
 	}
 }
 
@@ -2866,6 +2924,7 @@ CircuitLab::UI::UI(unsigned int width, unsigned int height, const std::string &t
 	UpdateCanvasView();
 
 	BuildPaletteIcons();
+	CreateLabView();
 }
 
 sf::Vector2i CircuitLab::UI::WorldPos(sf::Vector2i pixelPos) const
@@ -2995,9 +3054,11 @@ CircuitLab::UI::~UI()
 	ImGui::SFML::Shutdown();
 }
 
-void CircuitLab::UI::AddViewComponent(int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored)
+void CircuitLab::UI::AddViewComponent(int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored,
+	const std::optional<Vec2> &benchPosition)
 {
 	m_componentViewList.emplace_back(ComponentView(compId, position, rotation, name, type, mirrored));
+	m_componentViewList.back().SetBenchPosition(benchPosition);
 }
 
 int CircuitLab::UI::AddViewLink(int comp1, int term1, int nodeViewId)
@@ -3204,6 +3265,9 @@ void CircuitLab::UI::Clear()
 	m_selectedComponentIds.clear();
 	m_selectedNodeViewIds.clear();
 	m_selectingRect = false;
+
+	if (m_lab)
+		m_lab->Reset();
 }
 
 
@@ -3221,8 +3285,23 @@ void CircuitLab::UI::Render()
 
 	DrawToolbar();
 	DrawStatusBar();
-	DrawResultsWindow();
 	DrawExampleWindow();
+
+	if (m_labActive)
+	{
+		// Sul banco niente finestre dei risultati e oscilloscopio: restano nello schema
+		m_lab->SetCanvas(sf::FloatRect({ 0.0f, CanvasTop() }, { CanvasWidth(), CanvasHeight() }), { m_width, m_height });
+		m_lab->DrawGui();
+		m_window.clear(BACKGROUND_COLOR);
+		m_lab->Draw(m_window);
+		m_window.setView(sf::View(sf::FloatRect({ 0.0f, 0.0f }, { static_cast<float>(m_width), static_cast<float>(m_height) })));
+		ImGui::SFML::Render(m_window);
+		m_window.display();
+		ProcessPendingFileAction();
+		return;
+	}
+
+	DrawResultsWindow();
 	if (m_showOscilloscope)
 		DrawOscilloscope();
 	DrawComponentPopup();

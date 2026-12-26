@@ -91,7 +91,7 @@ void CircuitLab::Circuit::ComputeMatrix()
 		for (size_t i = 0; i < m_nodesMap.size(); i++)
 			m_circuitMatrix(i, i) += DC_NODE_SHUNT_CONDUCTANCE;
 
-	if (m_benchMode)
+	if (m_benchMode || NeedsBatteryReference())
 		StampBenchReferences();
 
 	if (m_onFactorize)
@@ -535,6 +535,18 @@ void CircuitLab::Circuit::AssignNodesToFreeTerminals()
 		for (int i = 0; i < static_cast<int>(comp->GetTerminals().size()); i++)
 			if (comp->GetTerminal(i).GetNodeId() == -1)
 				comp->GetTerminal(i).SetNodeId(m_nextNodeId++);
+}
+
+bool CircuitLab::Circuit::NeedsBatteryReference() const
+{
+	bool battery = false;
+	for (const auto &comp : m_components)
+	{
+		if (comp->IsGround())
+			return false;
+		battery = battery || comp->GetType() == ComponentType::battery;
+	}
+	return battery;
 }
 
 // Cerca le parti del circuito non collegate tra loro (union-find sulle righe della matrice,

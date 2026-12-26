@@ -490,3 +490,56 @@ std::vector<std::vector<CircuitLab::TerminalRef>> CircuitLab::WireGraph::RemoveW
 	}
 	return groups;
 }
+
+void CircuitLab::WireGraph::MatchGroups(const std::vector<std::vector<TerminalRef>> &groups,
+	const std::function<Vec2(const TerminalRef &)> &terminalPos)
+{
+	std::map<TerminalRef, size_t> wanted; // terminale -> gruppo di cui deve far parte
+	for (size_t i = 0; i < groups.size(); i++)
+		for (const TerminalRef &terminal : groups[i])
+			wanted[terminal] = i;
+
+	// 1) Si disfano i gruppi di fili che uniscono terminali che devono stare separati
+	std::set<int> visited, dissolve;
+	for (const NodeView &nv : nodeViews)
+	{
+		if (visited.count(nv.id))
+			continue;
+		const std::set<int> group = CollectGroup(nv.id);
+		visited.insert(group.begin(), group.end());
+
+		const std::vector<TerminalRef> terminals = TerminalsInGroup(nv.id);
+		if (terminals.size() < 2)
+			continue; // non unisce nulla a nulla: un moncone o un nodo libero restano
+
+		const auto first = wanted.find(terminals.front());
+		const bool allTogether = first != wanted.end() &&
+			std::all_of(terminals.begin(), terminals.end(), [&](const TerminalRef &t) {
+				const auto it = wanted.find(t);
+				return it != wanted.end() && it->second == first->second;
+				});
+		if (!allTogether)
+			dissolve.insert(group.begin(), group.end());
+	}
+	for (int nvId : dissolve)
+	{
+		const std::vector<int> linkIds = FindNodeView(nvId)->linkViewIds; // copia: RemoveLinkRaw la modifica
+		for (int linkId : linkIds)
+			RemoveLinkRaw(linkId);
+		EraseNodeViewRaw(nvId);
+	}
+
+	// 2) Si uniscono i terminali di ogni gruppo che non lo sono ancora
+	for (const auto &group : groups)
+	{
+		int first = -1;
+		for (const TerminalRef &terminal : group)
+		{
+			const int nvId = EnsureTerminalNodeView(terminal.first, terminal.second, terminalPos(terminal));
+			if (first == -1)
+				first = nvId;
+			else if (!SameGroup(first, nvId))
+				AddBusEdge(first, nvId);
+		}
+	}
+}

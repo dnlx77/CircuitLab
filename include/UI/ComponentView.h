@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <string>
 #include <vector>
 #include <map>
@@ -34,6 +35,8 @@ namespace CircuitLab {
 		std::string m_name;    // Nome visualizzato (es. "Resistor", "Voltage source")
 		int m_componentLink;   // ID del Component corrispondente nel circuito
 		ComponentType m_type;  // Tipo del componente (resistor, voltageSource, ground...)
+		// Posizione sul banco della vista Laboratorio; vuota finché il pezzo non ci è stato messo
+		std::optional<Vec2> m_benchPosition;
 
 		// Mappa statica: associa ogni ComponentType al suo ComponentDesign.
 		// Definita in ComponentView.cpp, condivisa tra tutte le istanze.
@@ -78,6 +81,8 @@ namespace CircuitLab {
 		void SetPosition(const Vec2 &position) { m_position = position; }
 		void SetRotation(float rotation) { m_rotation = rotation; }
 		void SetMirrored(bool mirrored) { m_mirrored = mirrored; }
+		const std::optional<Vec2> &GetBenchPosition() const { return m_benchPosition; }
+		void SetBenchPosition(const std::optional<Vec2> &position) { m_benchPosition = position; }
 
 		void Save(nlohmann::json &j) const;
 	};

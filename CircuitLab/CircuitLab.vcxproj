@@ -168,6 +168,10 @@ xcopy /Y /D /I "$(SolutionDir)assets\examples\*.json" "$(OutDir)examples"</Comma
     <ClCompile Include="..\src\io\IOManager.cpp" />
     <ClCompile Include="..\src\ui\ComponentView.cpp" />
     <ClCompile Include="..\src\ui\UI.cpp" />
+    <ClCompile Include="..\src\ui\UILab.cpp" />
+    <ClCompile Include="..\src\ui\lab\BenchGeometry.cpp" />
+    <ClCompile Include="..\src\ui\lab\BenchParts.cpp" />
+    <ClCompile Include="..\src\ui\lab\LabView.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -181,6 +185,10 @@ xcopy /Y /D /I "$(SolutionDir)assets\examples\*.json" "$(OutDir)examples"</Comma
     <ClInclude Include="..\include\IO\IOManager.h" />
     <ClInclude Include="..\include\UI\ComponentView.h" />
     <ClInclude Include="..\include\UI\UI.h" />
+    <ClInclude Include="..\include\UI\lab\BenchGeometry.h" />
+    <ClInclude Include="..\include\UI\lab\BenchParts.h" />
+    <ClInclude Include="..\include\UI\lab\BenchTypes.h" />
+    <ClInclude Include="..\include\UI\lab\LabView.h" />
   </ItemGroup>
   <ItemGroup>
     <!-- Nucleo di simulazione (circuito, solver, componenti): libreria statica condivisa con i test -->

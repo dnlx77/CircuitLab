@@ -369,3 +369,67 @@ TEST_CASE("WireGraph: un tap si cancella solo se il suo NodeView e' staccato dal
 	CHECK(graph.NodeViewIdOfTerminal(1, 0) == -1);
 	CheckConsistent(graph);
 }
+
+TEST_CASE("WireGraph: il riallineamento aggiunge, unisce e separa i fili come richiesto", "[wiregraph][match]")
+{
+	WireGraph graph;
+	auto position = [](const TerminalRef &t) { return Vec2(100.0f * t.first, 50.0f * t.second); };
+	const TerminalRef a{ 1, 0 }, b{ 2, 0 }, c{ 3, 0 }, d{ 4, 0 };
+	auto joined = [&graph](TerminalRef x, TerminalRef y)
+	{
+		const int nx = graph.NodeViewIdOfTerminal(x.first, x.second);
+		const int ny = graph.NodeViewIdOfTerminal(y.first, y.second);
+		return nx != -1 && ny != -1 && graph.SameGroup(nx, ny);
+	};
+
+	graph.MatchGroups({ { a, b }, { c, d } }, position);
+	CheckConsistent(graph);
+	CHECK(joined(a, b));
+	CHECK(joined(c, d));
+	CHECK_FALSE(joined(a, c));
+
+	// L'utente mette un nodo sul filo a-b: finché il gruppo non cambia resta dov'e'
+	int edge = -1;
+	for (const auto &lv : graph.linkViews)
+		if (lv.sourceNodeViewId != -1 && edge == -1)
+			edge = lv.id;
+	const int corner = graph.InsertNodeOnBusEdge(edge, Vec2(150.0f, 0.0f));
+	REQUIRE(corner != -1);
+	const size_t links = graph.linkViews.size();
+	graph.MatchGroups({ { a, b }, { c, d } }, position);
+	CheckConsistent(graph);
+	CHECK(graph.linkViews.size() == links);
+	CHECK(graph.FindNodeView(corner) != nullptr);
+
+	// Unione: basta un filo in piu', il resto non si tocca
+	graph.MatchGroups({ { a, b, c, d } }, position);
+	CheckConsistent(graph);
+	CHECK(joined(a, d));
+	CHECK(graph.FindNodeView(corner) != nullptr);
+
+	// Separazione
+	graph.MatchGroups({ { a, c } }, position);
+	CheckConsistent(graph);
+	CHECK(joined(a, c));
+	CHECK_FALSE(joined(a, b));
+	CHECK(graph.NodeViewIdOfTerminal(b.first, b.second) == -1);
+	CHECK(graph.NodeViewIdOfTerminal(d.first, d.second) == -1);
+
+	graph.MatchGroups({}, position);
+	CheckConsistent(graph);
+	CHECK_FALSE(joined(a, c));
+}
+
+TEST_CASE("WireGraph: il riallineamento lascia i nodi liberi e i monconi", "[wiregraph][match]")
+{
+	WireGraph graph;
+	const int loose = graph.AddNodeView(-1, Vec2(10, 10));
+	const int stubEnd = graph.AddNodeView(-1, Vec2(50, 10));
+	const int terminal = graph.EnsureTerminalNodeView(1, 0, Vec2(90, 10));
+	graph.AddBusEdge(terminal, stubEnd);
+
+	graph.MatchGroups({ { { 2, 0 }, { 3, 0 } } }, [](const TerminalRef &) { return Vec2(); });
+	CheckConsistent(graph);
+	CHECK(graph.FindNodeView(loose) != nullptr);
+	CHECK(graph.SameGroup(terminal, stubEnd));
+}

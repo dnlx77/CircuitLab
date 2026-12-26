@@ -16,6 +16,8 @@ correnti nei rami.
 - Componenti da laboratorio: batteria (con resistenza interna), LED di quattro colori, lampadina
   (definita da tensione e potenza nominali) e multimetro, voltmetro o amperometro, con la lettura
   accanto al simbolo
+- Vista **Laboratorio**, accanto allo schema: un banco dove si montano i pezzi presi dal cassetto
+  e si collegano con i cavetti; il circuito è lo stesso nelle due viste
 - Oscilloscopio (ImPlot) con sonde di tensione e di corrente, pallini della corrente sui fili
   e finestra dei risultati in tempo reale
 - Salvataggio e caricamento dei circuiti in JSON, annulla e ripeti
@@ -30,13 +32,13 @@ CircuitLab/
 │   ├── Components/     # Modelli dei componenti (Resistor, Capacitor, Diode, Transistor, Mosfet...)
 │   ├── Core/           # Motore MNA (Circuit, Solver, NonlinearSolve, TransientStepper)
 │   ├── IO/             # Salvataggio e caricamento JSON (IOManager)
-│   └── UI/             # Layer UI (UI, ComponentView, WireGraph)
+│   └── UI/             # Layer UI (UI, ComponentView, WireGraph; lab/ = banco del laboratorio)
 ├── src/
 │   ├── app/            # Application.cpp
 │   ├── components/     # Implementazioni dei componenti
 │   ├── core/           # Circuit.cpp, Solver.cpp, NonlinearSolve.cpp, TransientStepper.cpp
 │   ├── io/             # IOManager.cpp
-│   └── ui/             # UI.cpp, ComponentView.cpp, WireGraph.cpp, FileDialog.cpp
+│   └── ui/             # UI.cpp, ComponentView.cpp, WireGraph.cpp, FileDialog.cpp; UILab.cpp e lab/
 ├── CircuitLabCore/     # Libreria statica del nucleo di simulazione (core/, components/, Logger)
 ├── tests/              # Test automatici (Catch2) del nucleo di simulazione
 ├── external/           # Librerie di terze parti (submodules)
@@ -98,7 +100,7 @@ equazioni di Ebers-Moll), MOSFET a canale N e P in interdizione, saturazione e t
 con drain e source scambiati, convergenza di Newton su circuiti difficili (trigger di Schmitt,
 amplificatore, multivibratore astabile), punto di lavoro DC, circuiti lineari, i collegamenti
 che si tolgono e la modalità banco (circuiti incompleti e senza massa), batteria, LED,
-lampadina e multimetro. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
+lampadina e multimetro, e la geometria del banco del laboratorio. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
 
 ```bash
 msbuild CircuitLab.slnx /p:Configuration=Release /p:Platform=x64
@@ -146,6 +148,24 @@ Sul canvas:
 | Click sinistro su un filo, poi `Canc` | Cancella il filo e scollega i terminali che univa |
 | Trascinamento col tasto destro | Sposta componenti e nodi |
 | Rotella / tasto centrale | Zoom / spostamento della vista |
+
+### Laboratorio
+
+I pulsanti **Schema** e **Laboratorio** nella barra degli strumenti cambiano vista. Sul banco:
+
+| Gesto | Effetto |
+|---|---|
+| Trascinare un pezzo dal cassetto (o cliccarlo) | Lo mette sul banco |
+| Trascinare da un morsetto a un altro (o cliccarli uno dopo l'altro) | Stende un cavetto |
+| Trascinare lo spinotto di un cavetto | Lo sposta su un altro morsetto, o lo stacca se lasciato sul banco |
+| Click su un cavetto, poi la **X** o `Canc` | Toglie il cavetto |
+| Trascinare un pezzo | Lo sposta; lasciato sul cassetto, lo toglie |
+| Click su un interruttore o sul selettore del multimetro | Lo aziona |
+| Click su un pezzo | Mostra le sue proprietà |
+| Rotella / tasto centrale | Zoom / spostamento della vista |
+
+Il banco non richiede il simbolo di massa: in un circuito senza massa lo 0 V è il polo negativo
+della batteria, anche quando lo si guarda nello schema.
 
 ### Circuiti di esempio
 

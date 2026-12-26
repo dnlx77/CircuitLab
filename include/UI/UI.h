@@ -2,6 +2,7 @@
 #include <SFML/Graphics.hpp>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <unordered_map>
 
@@ -14,6 +15,7 @@
 #include "Common/ExampleLibrary.h"
 #include "UI/WireGraph.h"
 #include "UI/SfmlVec.h"
+#include "UI/lab/LabView.h"
 
 namespace CircuitLab {
 
@@ -63,6 +65,10 @@ namespace CircuitLab {
 		};
 		using fnGetComponentDrawState = std::function<ComponentDrawState(int compId, bool wantWaveForm, bool wantSwitchState)>;
 		using fnSetWaveFormType = std::function<void(int, WaveFormType)>;
+		using fnGetBenchSnapshot = std::function<Lab::Snapshot()>;
+		using fnSetBenchMode = std::function<void(bool on)>;
+		// Toglie il collegamento diretto tra due terminali (un cavetto del banco)
+		using fnDisconnect = std::function<void(int compId1, int termIndex1, int compId2, int termIndex2)>;
 		using fnGetOscilloscopeChannels = std::function<std::vector<OscilloscopeChannel>()>;
 		using fnAddChannel = std::function<void(ProbeType, int, int, int)>;
 		using fnSetChannelActive = std::function<void(int, bool)>;
@@ -304,6 +310,21 @@ namespace CircuitLab {
 		fnGetWaveFormType m_onGetWaveFormType;
 		fnGetComponentDrawState m_onGetComponentDrawState;
 		fnSetWaveFormType m_onSetWaveFormType;
+		fnGetBenchSnapshot m_onGetBenchSnapshot;
+		fnSetBenchMode m_onSetBenchMode;
+		fnDisconnect m_onDisconnect;
+
+		// Le due viste dello stesso circuito: lo schema (tutto il resto di questa classe) e il
+		// laboratorio (Lab::LabView). Il passaggio, e l'allineamento dello schema dopo una
+		// modifica fatta sul banco, stanno in UILab.cpp.
+		bool m_labActive = false;
+		std::unique_ptr<Lab::LabView> m_lab;
+		void CreateLabView();
+		void SetLabActive(bool active);
+		Lab::Snapshot LabSnapshot();
+		void LabAddPart(ComponentType type, Vec2 benchPosition);
+		void LabRemovePart(int compId);
+		void SyncSchemaWires();
 		fnGetOscilloscopeChannels m_onGetOscilloscopeChannels;
 		fnAddChannel m_onAddChannel;
 		fnSetChannelActive m_onSetChannelActive;
@@ -396,6 +417,11 @@ namespace CircuitLab {
 		void DrawStatusBar();
 		void DrawResultsWindow();
 		void DrawComponentPopup();
+		// I campi delle proprietà di un componente (valori, colore, forma d'onda), condivisi tra
+		// la finestra dello schema e quella del banco
+		void DrawComponentValueFields(int compId);
+		// Scorciatoie valide in entrambe le viste (file, annulla, simulazione)
+		bool HandleGlobalShortcut(const sf::Event::KeyPressed &key);
 
 		// Azioni condivise da menu e scorciatoie
 		void NewCircuit();
@@ -477,6 +503,9 @@ namespace CircuitLab {
 		void SetOnGetWaveFormType(const fnGetWaveFormType &func) { m_onGetWaveFormType = func; }
 		void SetOnGetComponentDrawState(const fnGetComponentDrawState &func) { m_onGetComponentDrawState = func; }
 		void SetOnSetWaveFormType(const fnSetWaveFormType &func) { m_onSetWaveFormType = func; }
+		void SetOnGetBenchSnapshot(const fnGetBenchSnapshot &func) { m_onGetBenchSnapshot = func; }
+		void SetOnSetBenchMode(const fnSetBenchMode &func) { m_onSetBenchMode = func; }
+		void SetOnDisconnect(const fnDisconnect &func) { m_onDisconnect = func; }
 		void SetOnGetOscilloscopeChannels(const fnGetOscilloscopeChannels &func) { m_onGetOscilloscopeChannels = func; }
 		void SetOnAddChannel(const fnAddChannel &fn) { m_onAddChannel = fn; }
 		void SetOnSetChannelActive(const fnSetChannelActive &func) { m_onSetChannelActive = func; }
@@ -498,7 +527,8 @@ namespace CircuitLab {
 		void SetOnCanRedo(const fnCanRedo &func) { m_onCanRedo = func; }
 
 		// Aggiunge la vista grafica di un componente al canvas
-		void AddViewComponent(int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored = false);
+		void AddViewComponent(int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored = false,
+			const std::optional<Vec2> &benchPosition = std::nullopt);
 
 		// Aggiunge la vista grafica di un filo al canvas
 		int AddViewLink(int comp1, int term1, int nodeViewId);

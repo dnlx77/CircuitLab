@@ -288,9 +288,9 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 	m_ioManager->SetOnLoadLink(connectTerminals);
 
 	// Aggiunge la vista grafica di un componente alla UI durante il caricamento
-	m_ioManager->SetOnComponentViewLoad([this](int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored)
+	m_ioManager->SetOnComponentViewLoad([this](int compId, const std::string &name, ComponentType type, Vec2 position, float rotation, bool mirrored, const std::optional<Vec2> &benchPosition)
 		{
-			m_ui->AddViewComponent(compId, name, type, position, rotation, mirrored);
+			m_ui->AddViewComponent(compId, name, type, position, rotation, mirrored, benchPosition);
 		});
 
 	// Aggiunge la vista grafica di un filo alla UI durante il caricamento
@@ -441,6 +441,39 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 				state.switchClosed = comp->IsSwitchClosed();
 			state.variant = comp->GetVariant();
 			return state;
+		});
+
+	// Vista Laboratorio: il circuito visto come pezzi e cavetti (le posizioni le mette la UI)
+	m_ui->SetOnGetBenchSnapshot([this]() -> Lab::Snapshot
+		{
+			UiLock lock(m_circuitMutex, m_uiWaiters);
+			Lab::Snapshot snapshot;
+			for (const auto &comp : m_circuit->GetComponentsVector())
+			{
+				Lab::PartState part;
+				part.id = comp->GetId();
+				part.type = comp->GetType();
+				part.values = comp->GetValues();
+				part.variant = comp->GetVariant();
+				part.switchClosed = comp->IsSwitchClosed();
+				part.waveForm = comp->GetWaveFormType();
+				snapshot.parts.push_back(std::move(part));
+			}
+			for (const Link &link : m_circuit->GetLinksVector())
+				snapshot.cables.push_back({ { link.compId1, link.termIndex1 }, { link.compId2, link.termIndex2 } });
+			return snapshot;
+		});
+
+	m_ui->SetOnSetBenchMode([this](bool on)
+		{
+			UiLock lock(m_circuitMutex, m_uiWaiters);
+			m_circuit->SetBenchMode(on);
+		});
+
+	m_ui->SetOnDisconnect([this](int compId1, int termIndex1, int compId2, int termIndex2)
+		{
+			UiLock lock(m_circuitMutex, m_uiWaiters);
+			m_circuit->DisconnectTerminals(compId1, termIndex1, compId2, termIndex2);
 		});
 
 	m_ui->SetOnSetWaveFormType([this](int compId, WaveFormType type)
