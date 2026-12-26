@@ -72,6 +72,8 @@ namespace CircuitLab {
 		// Gestisce il remapping degli ID: quelli nel JSON non corrispondono
 		// necessariamente a quelli assegnati a runtime, quindi viene mantenuta
 		// una mappa savedId -> newId per tradurre i riferimenti nei link.
+		// Non controlla il JSON: quello che arriva da un file va prima verificato con
+		// CheckCircuitJson (vedi IO/CircuitFile.h), che va aggiornata insieme a questo formato.
 		void Deserialize(const nlohmann::json &j);
 
 		// Serializza l'intero stato del circuito (componenti, link, viste) in un file JSON.
@@ -79,8 +81,8 @@ namespace CircuitLab {
 		void SaveToFile(const std::string &filePath, const Circuit &circ, const std::vector<ComponentView> &compsView, const std::vector<LinkView> &linksView, const std::vector<NodeView> &nodesView);
 
 		// Deserializza un file JSON e ricostruisce il circuito e la UI tramite le callback.
-		// Restituisce false, senza toccare il circuito attuale, se il file non si può aprire o
-		// non è un circuito.
+		// Restituisce false, senza toccare il circuito attuale, se il file non si può aprire, non è
+		// un circuito o è incompleto (il motivo finisce nel log).
 		bool LoadFromFile(const std::string &filePath);
 
 		// Setter per le callback - chiamati da Application nel costruttore

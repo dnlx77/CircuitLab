@@ -1,5 +1,6 @@
 #include "Components/Switch.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Switch::Switch(bool closed) : Component(2, ComponentType::switchComponent)
 {
@@ -37,7 +38,7 @@ void CircuitLab::Switch::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Switch::LoadSpecificData(const nlohmann::json &j)
 {
-	SetClosed(j["closed"]);
+	SetClosed(jsonRead::Boolean(j, "closed"));
 }
 
 // Nessuna dipendenza dal tempo: la corrente è Geq*(v1-v2), con Geq alta se

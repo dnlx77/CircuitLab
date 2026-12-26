@@ -1,5 +1,6 @@
 #include "Components/Multimeter.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 namespace {
 	CircuitLab::MeterMode ToMode(double value)
@@ -33,7 +34,7 @@ void CircuitLab::Multimeter::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Multimeter::LoadSpecificData(const nlohmann::json &j)
 {
-	m_mode = ToMode(j.value("mode", 0));
+	m_mode = ToMode(jsonRead::Number(j, "mode", 0.0));
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Multimeter::GetValues() const

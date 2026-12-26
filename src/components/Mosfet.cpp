@@ -4,6 +4,7 @@
 #include "Components/Mosfet.h"
 #include "Components/Junction.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 namespace {
 	// Limitatori di tensione dei MOSFET di SPICE (DEVfetlim e DEVlimvds): come pnjlim per le
@@ -214,10 +215,10 @@ void CircuitLab::Mosfet::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Mosfet::LoadSpecificData(const nlohmann::json &j)
 {
-	m_thresholdVoltage = j["thresholdVoltage"];
-	m_transconductance = j["transconductance"];
-	m_lastVgs = j.value("lastVgs", 0.0);
-	m_lastVds = j.value("lastVds", 0.0);
+	m_thresholdVoltage = jsonRead::Number(j, "thresholdVoltage");
+	m_transconductance = jsonRead::Number(j, "transconductance");
+	m_lastVgs = jsonRead::Number(j, "lastVgs", 0.0);
+	m_lastVds = jsonRead::Number(j, "lastVds", 0.0);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Mosfet::GetValues() const

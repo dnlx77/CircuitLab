@@ -1,5 +1,6 @@
 #include "Components/Capacitor.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Capacitor::Capacitor(double value) : Component(2, ComponentType::capacitor), m_previousVoltage(0.0)
 {
@@ -60,10 +61,10 @@ void CircuitLab::Capacitor::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Capacitor::LoadSpecificData(const nlohmann::json &j)
 {
-	m_capacitance = j["value"];
+	m_capacitance = jsonRead::Number(j, "value");
 	// Assente nei file salvati prima di questo campo: si assume scarico (0V),
 	// lo stesso stato con cui un condensatore viene creato da zero.
-	m_previousVoltage = j.value("previousVoltage", 0.0);
+	m_previousVoltage = jsonRead::Number(j, "previousVoltage", 0.0);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Capacitor::GetValues() const

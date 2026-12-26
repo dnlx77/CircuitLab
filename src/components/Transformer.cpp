@@ -3,6 +3,7 @@
 
 #include "Components/Transformer.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Transformer::Transformer(double primaryInductance, double secondaryInductance, double coupling) :
 	Component(4, ComponentType::transformer)
@@ -129,12 +130,12 @@ void CircuitLab::Transformer::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Transformer::LoadSpecificData(const nlohmann::json &j)
 {
-	m_l1 = j["primaryInductance"];
-	m_l2 = j["secondaryInductance"];
-	m_k = j["coupling"];
+	m_l1 = jsonRead::Number(j, "primaryInductance");
+	m_l2 = jsonRead::Number(j, "secondaryInductance");
+	m_k = jsonRead::Number(j, "coupling");
 	// Assenti nei file salvati prima di questi campi: si assume a riposo (0A).
-	m_i1Prev = j.value("i1Prev", 0.0);
-	m_i2Prev = j.value("i2Prev", 0.0);
+	m_i1Prev = jsonRead::Number(j, "i1Prev", 0.0);
+	m_i2Prev = jsonRead::Number(j, "i2Prev", 0.0);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Transformer::GetValues() const

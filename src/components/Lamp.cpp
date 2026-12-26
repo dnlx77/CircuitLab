@@ -2,6 +2,7 @@
 
 #include "Components/Lamp.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Lamp::Lamp(double nominalVoltage, double nominalPower) :
 	Component(2, ComponentType::lamp),
@@ -32,8 +33,8 @@ void CircuitLab::Lamp::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Lamp::LoadSpecificData(const nlohmann::json &j)
 {
-	m_nominalVoltage = std::max(j["nominalVoltage"].get<double>(), MIN_VOLTAGE);
-	m_nominalPower = std::max(j["nominalPower"].get<double>(), MIN_POWER);
+	m_nominalVoltage = std::max(jsonRead::Number(j, "nominalVoltage"), MIN_VOLTAGE);
+	m_nominalPower = std::max(jsonRead::Number(j, "nominalPower"), MIN_POWER);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Lamp::GetValues() const

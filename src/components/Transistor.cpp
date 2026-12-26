@@ -4,6 +4,7 @@
 #include "Components/Transistor.h"
 #include "Components/Junction.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Transistor::Transistor(double saturationCurrent, double forwardBeta, bool pnp) :
 	Component(3, pnp ? ComponentType::transistorPnp : ComponentType::transistor),
@@ -162,10 +163,10 @@ void CircuitLab::Transistor::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Transistor::LoadSpecificData(const nlohmann::json &j)
 {
-	m_saturationCurrent = j["saturationCurrent"];
-	m_forwardBeta = j["forwardBeta"];
-	m_lastVbe = j.value("lastVbe", 0.0);
-	m_lastVbc = j.value("lastVbc", 0.0);
+	m_saturationCurrent = jsonRead::Number(j, "saturationCurrent");
+	m_forwardBeta = jsonRead::Number(j, "forwardBeta");
+	m_lastVbe = jsonRead::Number(j, "lastVbe", 0.0);
+	m_lastVbc = jsonRead::Number(j, "lastVbc", 0.0);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Transistor::GetValues() const

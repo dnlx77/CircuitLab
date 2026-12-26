@@ -1,4 +1,5 @@
 #include "Components/VoltageGenerator.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::VoltageGenerator::VoltageGenerator(std::unique_ptr<WaveForm> waveForm) : Component(2, ComponentType::voltageGenerator)
 {
@@ -60,7 +61,7 @@ void CircuitLab::VoltageGenerator::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::VoltageGenerator::LoadSpecificData(const nlohmann::json &j)
 {
-	SetWaveForm(WaveForm::Load(j["waveform"]));
+	SetWaveForm(WaveForm::Load(jsonRead::Field(j, "waveform")));
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::VoltageGenerator::GetValues() const

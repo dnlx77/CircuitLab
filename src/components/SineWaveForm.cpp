@@ -1,5 +1,6 @@
 #include <numbers>
 #include "Components/SineWaveForm.h"
+#include "Common/JsonRead.h"
 
 
 CircuitLab::SineWaveForm::SineWaveForm(double amplitude, double frequency, double phase) : m_amplitude(amplitude), m_frequency(frequency), m_phase(phase)
@@ -41,7 +42,8 @@ void CircuitLab::SineWaveForm::SaveSpecificData(nlohmann::json & j) const
 
 void CircuitLab::SineWaveForm::LoadSpecificData(const nlohmann::json &j)
 {
-	m_amplitude = j["value"][0]["amplitude"];
-	m_frequency = j["value"][0]["frequency"];
-	m_phase = j["value"][0]["phase"];
+	const nlohmann::json &values = jsonRead::Array(j, "value").at(0);
+	m_amplitude = jsonRead::Number(values, "amplitude");
+	m_frequency = jsonRead::Number(values, "frequency");
+	m_phase = jsonRead::Number(values, "phase");
 }

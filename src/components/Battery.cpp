@@ -2,6 +2,7 @@
 
 #include "Components/Battery.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Battery::Battery(double voltage, double internalResistance) :
 	Component(2, ComponentType::battery),
@@ -41,8 +42,8 @@ void CircuitLab::Battery::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Battery::LoadSpecificData(const nlohmann::json &j)
 {
-	m_voltage = j["voltage"];
-	m_internalResistance = std::max(j["internalResistance"].get<double>(), MIN_INTERNAL_RESISTANCE);
+	m_voltage = jsonRead::Number(j, "voltage");
+	m_internalResistance = std::max(jsonRead::Number(j, "internalResistance"), MIN_INTERNAL_RESISTANCE);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Battery::GetValues() const

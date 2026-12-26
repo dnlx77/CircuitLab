@@ -1,5 +1,6 @@
 #include "Components/Inductor.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Inductor::Inductor(double value) : Component(2, ComponentType::inductor), m_previousCurrent(0.0)
 {
@@ -62,9 +63,9 @@ void CircuitLab::Inductor::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Inductor::LoadSpecificData(const nlohmann::json &j)
 {
-	m_inductance = j["value"];
+	m_inductance = jsonRead::Number(j, "value");
 	// Assente nei file salvati prima di questo campo: si assume a riposo (0A).
-	m_previousCurrent = j.value("previousCurrent", 0.0);
+	m_previousCurrent = jsonRead::Number(j, "previousCurrent", 0.0);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Inductor::GetValues() const

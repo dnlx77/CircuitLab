@@ -1,5 +1,6 @@
 #include<numbers>
 #include "Components/SquareWaveForm.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::SquareWaveForm::SquareWaveForm(double amplitude, double frequency) : m_amplitude(amplitude), m_frequency(frequency)
 {
@@ -38,6 +39,7 @@ void CircuitLab::SquareWaveForm::SaveSpecificData(nlohmann::json & j) const
 
 void CircuitLab::SquareWaveForm::LoadSpecificData(const nlohmann::json &j)
 {
-	m_amplitude = j["value"][0]["amplitude"];
-	m_frequency = j["value"][0]["frequency"];
+	const nlohmann::json &values = jsonRead::Array(j, "value").at(0);
+	m_amplitude = jsonRead::Number(values, "amplitude");
+	m_frequency = jsonRead::Number(values, "frequency");
 }

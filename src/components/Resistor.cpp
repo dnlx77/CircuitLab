@@ -2,6 +2,7 @@
 
 #include "Components/Resistor.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Resistor::Resistor(double value) : Component(2, ComponentType::resistor)
 {
@@ -48,7 +49,7 @@ void CircuitLab::Resistor::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Resistor::LoadSpecificData(const nlohmann::json &j)
 {
-	SetResistance(j["value"]);
+	SetResistance(jsonRead::Number(j, "value"));
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Resistor::GetValues() const

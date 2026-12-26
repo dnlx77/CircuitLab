@@ -1,4 +1,5 @@
 #include "Components/DCWaveForm.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::DCWaveForm::DCWaveForm(double voltage) : m_voltage(voltage)
 {
@@ -35,5 +36,5 @@ void CircuitLab::DCWaveForm::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::DCWaveForm::LoadSpecificData(const nlohmann::json &j)
 {
-	m_voltage = j["value"][0]["voltage"];
+	m_voltage = jsonRead::Number(jsonRead::Array(j, "value").at(0), "voltage");
 }

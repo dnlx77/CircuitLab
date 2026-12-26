@@ -4,6 +4,7 @@
 #include "Components/Led.h"
 #include "Components/Junction.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 namespace {
 	// Un valore letto da un campo numerico o da un file, riportato a un colore che esiste
@@ -46,7 +47,7 @@ void CircuitLab::Led::SaveSpecificData(nlohmann::json &j) const
 void CircuitLab::Led::LoadSpecificData(const nlohmann::json &j)
 {
 	Diode::LoadSpecificData(j);
-	SetColor(ToColor(j.value("color", 0)));
+	SetColor(ToColor(jsonRead::Number(j, "color", 0.0)));
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Led::GetValues() const

@@ -1,21 +1,8 @@
 #include "IO/IOManager.h"
+#include "IO/CircuitFile.h"
 #include "Common/Logger.h"
 #include <nlohmann/json.hpp>
 #include <fstream>
-#include <filesystem>
-
-namespace {
-	// Versione del modello dei NodeView scritta nei file e minima accettata in lettura
-	constexpr int NODE_MODEL_VERSION = 2;
-
-	// I percorsi circolano in UTF-8 (finestre di scelta file, ImGui): su Windows un
-	// std::ifstream(std::string) li leggerebbe invece nella tabella di caratteri
-	// locale e non aprirebbe un file con accenti nel nome o nella cartella.
-	std::filesystem::path FromUtf8(const std::string &utf8)
-	{
-		return std::filesystem::path(reinterpret_cast<const char8_t *>(utf8.c_str()));
-	}
-}
 
 nlohmann::json CircuitLab::IOManager::Serialize(const Circuit &circ, const std::vector<ComponentView> &compsView, const std::vector<LinkView> &linksView, const std::vector<NodeView> &nodesView) const
 {
@@ -92,7 +79,7 @@ nlohmann::json CircuitLab::IOManager::Serialize(const Circuit &circ, const std::
 
 	// Versione del modello dei NodeView: 2 = un NodeView per ogni terminale collegato
 	// e fili come tratti di bus. I file senza questo campo usano il vecchio modello
-	// (un hub per collegamento), che non si legge più (vedi LoadFromFile).
+	// (un hub per collegamento), che non si legge più (vedi CheckCircuitJson).
 	j["nodeModel"] = NODE_MODEL_VERSION;
 
 	return j;
@@ -102,7 +89,7 @@ void CircuitLab::IOManager::SaveToFile(const std::string &filePath, const Circui
 {
 	nlohmann::json j = Serialize(circ, compsView, linksView, nodesView);
 
-	std::ofstream o(FromUtf8(filePath));
+	std::ofstream o(PathFromUtf8(filePath));
 	if (!o.is_open())
 	{
 		LOG_ERROR("Errore nell'apertura del file " << filePath);
@@ -197,43 +184,16 @@ void CircuitLab::IOManager::Deserialize(const nlohmann::json &j)
 
 bool CircuitLab::IOManager::LoadFromFile(const std::string &filePath)
 {
-	std::ifstream i(FromUtf8(filePath));
-	if (!i.is_open())
-	{
-		LOG_ERROR("Errore nell'apertura del file " << filePath);
+	// Con la finestra di scelta file si può aprire un .json qualunque: il file va verificato
+	// per intero PRIMA di azzerare il circuito, altrimenti un file sbagliato o incompleto
+	// lascerebbe l'utente con un canvas vuoto o a metà (o farebbe terminare il programma).
+	const std::optional<nlohmann::json> j = ReadCircuitFile(filePath);
+	if (!j)
 		return false;
-	}
-
-	// Con la finestra di scelta file si può aprire un .json qualunque: va verificato
-	// PRIMA di azzerare il circuito, altrimenti un file sbagliato lascerebbe
-	// l'utente con un canvas vuoto (o farebbe terminare il programma per un'eccezione).
-	nlohmann::json j;
-	try
-	{
-		i >> j;
-	}
-	catch (const nlohmann::json::exception &e)
-	{
-		LOG_ERROR("Il file " << filePath << " non e' un JSON valido: " << e.what());
-		return false;
-	}
-	if (!j.is_object() || !j.contains("components") || !j.contains("links"))
-	{
-		LOG_ERROR("Il file " << filePath << " non e' un circuito CircuitLab");
-		return false;
-	}
-
-	// I file col vecchio modello a hub (senza "nodeModel") non si leggono più: come per un file
-	// sbagliato, si rifiuta prima di azzerare il circuito.
-	if (j.value("nodeModel", 0) < NODE_MODEL_VERSION)
-	{
-		LOG_ERROR("Il file " << filePath << " e' stato salvato con una versione precedente di CircuitLab e non si puo' piu' aprire");
-		return false;
-	}
 
 	// Resetta il circuito e la UI prima di ricaricare
 	m_onNew();
 
-	Deserialize(j);
+	Deserialize(*j);
 	return true;
 }

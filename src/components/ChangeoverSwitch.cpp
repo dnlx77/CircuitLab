@@ -1,5 +1,6 @@
 #include "Components/ChangeoverSwitch.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::ChangeoverSwitch::ChangeoverSwitch(bool viaSecond) : Component(3, ComponentType::changeoverSwitch)
 {
@@ -41,7 +42,7 @@ void CircuitLab::ChangeoverSwitch::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::ChangeoverSwitch::LoadSpecificData(const nlohmann::json &j)
 {
-	SetViaSecond(j["viaSecond"]);
+	SetViaSecond(jsonRead::Boolean(j, "viaSecond"));
 }
 
 // 3 terminali: 0 = comune, 1/2 = vie. Stesso schema dello switch (Geq*(v1-v2), nessuna

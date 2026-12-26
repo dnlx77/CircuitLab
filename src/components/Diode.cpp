@@ -4,6 +4,7 @@
 #include "Components/Diode.h"
 #include "Components/Junction.h"
 #include "Common/ComponentType.h"
+#include "Common/JsonRead.h"
 
 CircuitLab::Diode::Diode(double saturationCurrent, double emissionCoefficient) :
 	Diode(saturationCurrent, emissionCoefficient, ComponentType::diode)
@@ -100,9 +101,9 @@ void CircuitLab::Diode::SaveSpecificData(nlohmann::json &j) const
 
 void CircuitLab::Diode::LoadSpecificData(const nlohmann::json &j)
 {
-	m_saturationCurrent = j["saturationCurrent"];
-	m_emissionCoefficient = j["emissionCoefficient"];
-	m_lastVd = j.value("lastVd", 0.0);
+	m_saturationCurrent = jsonRead::Number(j, "saturationCurrent");
+	m_emissionCoefficient = jsonRead::Number(j, "emissionCoefficient");
+	m_lastVd = jsonRead::Number(j, "lastVd", 0.0);
 }
 
 std::map<CircuitLab::ComponentValue, double> CircuitLab::Diode::GetValues() const

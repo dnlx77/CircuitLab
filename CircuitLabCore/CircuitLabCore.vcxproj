@@ -88,6 +88,7 @@
     <ClCompile Include="..\src\Common\ExampleLibrary.cpp" />
     <ClCompile Include="..\src\Common\Logger.cpp" />
     <ClCompile Include="..\src\core\Circuit.cpp" />
+    <ClCompile Include="..\src\io\CircuitFile.cpp" />
     <ClCompile Include="..\src\core\NonlinearSolve.cpp" />
     <ClCompile Include="..\src\core\Solver.cpp" />
     <ClCompile Include="..\src\core\TransientStepper.cpp" />
@@ -117,8 +118,10 @@
     <ClInclude Include="..\include\Common\ComponentType.h" />
     <ClInclude Include="..\include\Common\ComponentValue.h" />
     <ClInclude Include="..\include\Common\ExampleLibrary.h" />
+    <ClInclude Include="..\include\Common\JsonRead.h" />
     <ClInclude Include="..\include\Common\Logger.h" />
     <ClInclude Include="..\include\Core\Circuit.h" />
+    <ClInclude Include="..\include\IO\CircuitFile.h" />
     <ClInclude Include="..\include\Core\NonlinearSolve.h" />
     <ClInclude Include="..\include\Core\Solver.h" />
     <ClInclude Include="..\include\Core\TransientStepper.h" />
