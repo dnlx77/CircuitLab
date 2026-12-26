@@ -4,6 +4,7 @@
 
 #include "UI/lab/LabView.h"
 #include "UI/lab/BenchGeometry.h"
+#include "UI/lab/BenchInfo.h"
 #include "UI/lab/BenchParts.h"
 #include "UI/SfmlVec.h"
 
@@ -15,7 +16,6 @@ namespace {
 	using CircuitLab::Lab::PartState;
 	using CircuitLab::Lab::Snapshot;
 
-	constexpr float DRAWER_WIDTH = 168.0f;
 	constexpr float DRAWER_TITLE_HEIGHT = 30.0f;
 	constexpr float DRAWER_MAX_ITEM_HEIGHT = 92.0f;
 	constexpr float DRAG_THRESHOLD = 5.0f;  // pixel: sotto è un click, non un trascinamento
@@ -634,7 +634,7 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 	const Snapshot snapshot = m_host.snapshot();
 	const sf::View view = View();
 	const Vec2 mouse = WorldAt(window, m_mousePixel);
-	const Life life = ComputeLife(snapshot, m_host.power());
+	const Life life = ComputeLife(snapshot, m_host.power(), m_level);
 
 	window.setView(view);
 	DrawBench(window);
@@ -659,6 +659,9 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 		states.transform.translate(ToSf(part.position));
 		DrawPartLabel(window, m_font, part, states, life.Of(part.id));
 	}
+	if (m_level == Level::middleSchool)
+		for (const PartState &part : snapshot.parts)
+			DrawBadge(window, part, life.Of(part.id));
 
 	// Cassetto in pixel di finestra, poi il pezzo che se ne sta tirando fuori
 	window.setView(sf::View(sf::FloatRect({ 0.0f, 0.0f }, sf::Vector2f(m_windowSize))));
@@ -675,6 +678,40 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 		states.transform.scale({ m_zoom, m_zoom });
 		DrawPart(window, m_font, ghost, states);
 	}
+}
+
+// Alle medie lo stato di LED e lampadine si legge anche a parole, sopra al pezzo
+void CircuitLab::Lab::LabView::DrawBadge(sf::RenderWindow &window, const PartState &part, const PartLife &life) const
+{
+	const std::string word = StateWord(part, life);
+	if (word.empty())
+		return;
+
+	constexpr unsigned int SIZE = 13;
+	const sf::Text measure(m_font, sf::String::fromUtf8(word.begin(), word.end()), SIZE);
+	const sf::Vector2f box(measure.getLocalBounds().size.x + 18.0f, 20.0f);
+	const sf::Vector2f center = ToSf(part.position) - sf::Vector2f(0.0f, ShapeOf(part.type).size.y / 2.0f + 14.0f);
+	DrawRoundedBox(window, center, box, 9.0f, life.overload ? sf::Color(150, 36, 28) : sf::Color(255, 226, 110));
+	DrawLabel(window, m_font, word, center, SIZE, life.overload ? sf::Color::White : sf::Color(60, 40, 0));
+}
+
+// Alle medie non si scrivono numeri: si sceglie un pezzo tra quelli pronti
+void CircuitLab::Lab::LabView::DrawChoices(const PartState &part)
+{
+	const std::vector<Choice> &choices = ChoicesFor(part.type);
+	const int current = ChoiceOf(part);
+	ImGui::SetNextItemWidth(130.0f);
+	// Un valore arrivato dallo schema o dall'altro livello può non essere tra quelli pronti
+	if (!ImGui::BeginCombo(ChoiceTitle(part.type), current >= 0 ? choices[current].label : "altro"))
+		return;
+	for (int i = 0; i < static_cast<int>(choices.size()); i++)
+		if (ImGui::Selectable(choices[i].label, i == current) && i != current)
+		{
+			m_host.beginEdit();
+			for (const auto &[key, value] : choices[i].values)
+				m_host.setValue(part.id, key, value);
+		}
+	ImGui::EndCombo();
 }
 
 // Gli avvisi a parole, in basso al centro del banco
@@ -719,7 +756,19 @@ void CircuitLab::Lab::LabView::DrawGui()
 		ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
 	if (ImGui::Begin(title.c_str(), &open, flags))
 	{
-		m_host.drawValueFields(part->id);
+		// I pezzi senza scelte pronte (arrivati dallo schema) si modificano come sempre
+		if (m_level == Level::middleSchool && !ChoicesFor(part->type).empty())
+			DrawChoices(*part);
+		else
+			m_host.drawValueFields(part->id);
+
+		const Power power = m_host.power();
+		const Life life = ComputeLife(snapshot, power, m_level);
+		ImGui::Separator();
+		for (const std::string &line : DescribePart(*part, power, life.Of(part->id), m_level))
+			ImGui::TextUnformatted(line.c_str());
+		ImGui::Separator();
+
 		if (part->type == ComponentType::switchComponent || part->type == ComponentType::changeoverSwitch)
 			ImGui::TextUnformatted("Clicca sul pezzo per azionarlo");
 		if (ImGui::Button("Togli dal banco (Canc)"))

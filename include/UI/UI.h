@@ -325,6 +325,7 @@ namespace CircuitLab {
 		void LabAddPart(ComponentType type, Vec2 benchPosition);
 		void LabRemovePart(int compId);
 		void ArrangeSchemaView();
+		void DrawBenchChoices();
 		fnGetOscilloscopeChannels m_onGetOscilloscopeChannels;
 		fnAddChannel m_onAddChannel;
 		fnSetChannelActive m_onSetChannelActive;

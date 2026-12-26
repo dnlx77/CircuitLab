@@ -207,7 +207,8 @@ TEST_CASE("Esempi: l'indice elenca tutti i file, con impostazioni che l'interfac
 
 			// Ogni sonda indica un terminale che esiste
 			LoadedExample loaded(example);
-			CHECK_FALSE(example.probes.empty());
+			// I montaggi per il banco non aprono l'oscilloscopio
+			CHECK(example.probes.empty() == example.bench);
 			CHECK((!example.scopeXY || example.probes.size() >= 2));
 			auto terminalExists = [&](int component, int terminal)
 			{
@@ -900,4 +901,57 @@ TEST_CASE("Esempio: porte logiche, tabella della verita'", "[examples]")
 		else
 			CHECK(e.V(gate.outputComponent, gate.outputTerminal) < 0.8);
 	}
+}
+
+// ================================================================ Montaggi da laboratorio
+
+TEST_CASE("Montaggi: ogni pezzo ha il suo posto sul banco e l'interruttore arriva aperto", "[examples]")
+{
+	int builds = 0;
+	for (const auto &category : Library())
+		for (const auto &example : category.examples)
+		{
+			if (!example.bench)
+				continue;
+			builds++;
+			INFO(FileName(example));
+			const nlohmann::json j = ReadJson(example.path);
+			for (const auto &view : j.at("componentsView"))
+				CHECK(view.contains("benchPosition"));
+			for (const auto &component : j.at("components"))
+				if (component.at("type") == "Switch")
+					CHECK(component.at("closed") == false);
+		}
+	CHECK(builds == 4);
+}
+
+TEST_CASE("Montaggio: la prima lampadina si accende chiudendo l'interruttore", "[examples]")
+{
+	LoadedExample e("laboratorio_lampadina");
+	CHECK(std::abs(e.Current(3)) < 1e-6);
+	e.Toggle(2);
+	CHECK(e.Current(3) == Approx(9.0 / 82.0));
+}
+
+TEST_CASE("Montaggio: LED con la resistenza, il multimetro legge circa 2 V", "[examples]")
+{
+	LoadedExample e("laboratorio_led");
+	e.Toggle(2);
+	e.Run(0.01);
+	CHECK(e.Current(4) == Approx(0.0149).margin(0.001));
+	CHECK(e.V(4, 0, 4, 1) == Approx(2.0).margin(0.1));
+}
+
+TEST_CASE("Montaggi: in serie le lampadine fanno meno luce che in parallelo", "[examples]")
+{
+	LoadedExample series("laboratorio_serie");
+	series.Toggle(2);
+	CHECK(series.Current(3) == Approx(9.0 / 163.0));
+	CHECK(series.Current(4) == Approx(9.0 / 163.0));
+
+	LoadedExample parallel("laboratorio_parallelo");
+	parallel.Toggle(2);
+	const double each = 9.0 / 41.5 / 2.0; // due lampadine da 81 Ohm in parallelo e 1 Ohm nella pila
+	CHECK(parallel.Current(3) == Approx(each));
+	CHECK(parallel.Current(4) == Approx(each));
 }

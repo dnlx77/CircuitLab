@@ -1,0 +1,31 @@
+#pragma once
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "UI/lab/BenchLife.h"
+
+// Cosa il banco dice allo studente di un pezzo, secondo il livello: parole semplici alle medie,
+// misure all'istituto tecnico. Senza grafica. I testi vanno nelle finestre ImGui, che non hanno
+// il simbolo dell'ohm: si scrive "Ohm".
+namespace CircuitLab::Lab {
+
+	// Un pezzo pronto: alle medie non si scrivono numeri, si sceglie tra quelli che ci sono
+	struct Choice {
+		const char *label;
+		std::vector<std::pair<ComponentValue, double>> values;
+	};
+
+	const char *ChoiceTitle(ComponentType type);                  // "Valore", "Colore"...
+	const std::vector<Choice> &ChoicesFor(ComponentType type);    // vuota se non c'è da scegliere
+	int ChoiceOf(const PartState &part);                          // il pezzo pronto uguale, -1 se nessuno
+
+	// La parola per lo stato di un LED o di una lampadina ("acceso", "poca luce", "troppa
+	// corrente"); vuota se è spento o se il pezzo è di un altro tipo
+	std::string StateWord(const PartState &part, const PartLife &life);
+
+	// Le righe della finestra del pezzo selezionato
+	std::vector<std::string> DescribePart(const PartState &part, const Power &power, const PartLife &life, Level level);
+
+	std::string ColorBandText(double ohm); // le quattro bande: "marrone, nero, rosso, oro"
+}

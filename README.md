@@ -21,7 +21,8 @@ correnti nei rami.
 - Oscilloscopio (ImPlot) con sonde di tensione e di corrente, pallini della corrente sui fili
   e finestra dei risultati in tempo reale
 - Salvataggio e caricamento dei circuiti in JSON, annulla e ripeti
-- Libreria di 35 circuiti di esempio, dal partitore di tensione all'oscillatore a sfasamento
+- Libreria di 35 circuiti di esempio, dal partitore di tensione all'oscillatore a sfasamento, e 4 montaggi
+  pronti per il laboratorio
 - Separazione netta tra logica di simulazione (`CircuitLabCore`) e layer UI
 
 ## Struttura del progetto
@@ -100,7 +101,7 @@ equazioni di Ebers-Moll), MOSFET a canale N e P in interdizione, saturazione e t
 con drain e source scambiati, convergenza di Newton su circuiti difficili (trigger di Schmitt,
 amplificatore, multivibratore astabile), punto di lavoro DC, circuiti lineari, i collegamenti
 che si tolgono e la modalità banco (circuiti incompleti e senza massa), batteria, LED,
-lampadina e multimetro, e la geometria, le luci, le letture e gli avvisi del banco del laboratorio. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
+lampadina e multimetro, e la geometria, le luci, le letture, gli avvisi e i due livelli del banco del laboratorio. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
 
 ```bash
 msbuild CircuitLab.slnx /p:Configuration=Release /p:Platform=x64
@@ -168,6 +169,18 @@ Con **Accendi** il banco prende vita: LED e lampadine si illuminano in base alla
 potenza, il multimetro mostra la lettura (in V o in mA secondo il selettore) e un avviso a parole
 segnala cortocircuiti, troppa corrente in un LED o nel multimetro e lampadine sovralimentate.
 
+Sulla barra del banco si sceglie il **Livello**:
+
+| | Medie | Istituto tecnico |
+|---|---|---|
+| Valori dei pezzi | Si scelgono tra pezzi pronti (resistenze, pile, lampadine) | Si scrivono liberamente |
+| Finestra del pezzo | Parole semplici ("acceso", "la corrente si ferma") | Tensione, corrente, potenza, colori della resistenza |
+| Sul banco | La parola "acceso", "poca luce" o "troppa corrente" sopra a LED e lampadine | Solo il disegno |
+
+**Montaggi pronti** apre sul banco un circuito da provare, con la sua spiegazione: la prima lampadina,
+un LED con la sua resistenza, due lampadine in serie, due lampadine in parallelo. Si trovano anche nel
+menu Esempi.
+
 Il banco non richiede il simbolo di massa: in un circuito senza massa lo 0 V è il polo negativo
 della batteria, anche quando lo si guarda nello schema.
 
@@ -186,12 +199,15 @@ serie in riga, rami in parallelo uno sotto l'altro), indipendentemente da dove s
 | MOSFET | MOSFET come interruttore (carico induttivo), Amplificatore a source comune, Inverter CMOS |
 | Oscillatori e multivibratori | Multivibratore astabile (lampeggiatore), Flip-flop (memoria a due stati), Trigger di Schmitt, Oscillatore a sfasamento |
 | Porte logiche | Porta OR a diodi, Porta AND a diodi, Porta NAND a diodi e transistor (DTL), Porta NAND CMOS, Porta NOR CMOS |
+| Montaggi da laboratorio | La prima lampadina, Un LED e la sua resistenza, Due lampadine in serie, Due lampadine in parallelo |
 
 Ogni esempio è un normale file di CircuitLab in `assets/examples` (la compilazione li copia in
 `examples` accanto all'eseguibile): si può aprire, modificare e salvare come qualunque altro. Il file
 `examples.json` li elenca con titolo, spiegazione, impostazioni di simulazione e sonde
 dell'oscilloscopio. Per aggiungerne uno basta salvarlo in quella cartella e aggiungere la sua voce
 all'elenco; i componenti delle sonde si indicano con il numero che hanno sul canvas (la 3 di "R3").
+I montaggi per il laboratorio hanno in più `"bench": true`, nessuna sonda e la posizione di ogni pezzo
+sul banco.
 
 I test con l'etichetta `[examples]` simulano ogni esempio con le sue impostazioni e ne confrontano il
 comportamento con la teoria (guadagni, frequenze, soglie, tabelle della verita'), oltre a verificare

@@ -47,7 +47,7 @@ Ogni passo si chiude con test automatici o con una prova a schermo.
 5. **Le due viste insieme.** Collegamenti allineati nei due sensi, posizioni del banco salvate nel file,
    annulla e ripeti. Il necessario è arrivato con il passo 3; resta da rifinire (per esempio la disposizione
    automatica dei circuiti nati nello schema, con i cavetti che si incrociano il meno possibile).
-6. **Livelli ed esempi.** Scelta Medie / Istituto tecnico e tre o quattro montaggi pronti.
+6. **Livelli ed esempi** (fatto). Scelta Medie / Istituto tecnico e tre o quattro montaggi pronti.
 
 ## I due livelli
 | | Medie | Istituto tecnico |

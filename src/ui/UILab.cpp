@@ -2,6 +2,7 @@
 // ne mostra i componenti e i collegamenti (i cavetti) e li modifica; qui si tiene allineato il
 // disegno dello schema, che ha in più le sue viste dei componenti e i suoi fili.
 #include <algorithm>
+#include <optional>
 #include <imgui.h>
 
 #include "UI/SchemaLayout.h"
@@ -61,6 +62,24 @@ void CircuitLab::UI::CreateLabView()
 		for (const auto &[terminal, current] : m_simulationOutput.terminalCurrent)
 			if (terminal.second == 0)
 				power.current[terminal.first] = current;
+
+		// La tensione ai capi dei pezzi a due terminali, per quelli collegati da entrambi i lati
+		auto voltageAt = [this](int node) -> std::optional<double>
+		{
+			if (node == 0)
+				return 0.0;
+			const auto it = m_simulationOutput.nodeVoltages.find(node);
+			return it == m_simulationOutput.nodeVoltages.end() ? std::nullopt : std::optional<double>(it->second);
+		};
+		for (const ComponentView &view : m_componentViewList)
+		{
+			const std::vector<int> nodes = m_onGetCompTerminalId(view.GetComponentLink());
+			if (nodes.size() != 2)
+				continue;
+			const auto first = voltageAt(nodes[0]), second = voltageAt(nodes[1]);
+			if (first && second)
+				power.voltage[view.GetComponentLink()] = *first - *second;
+		}
 		return power;
 	};
 	m_lab = std::make_unique<Lab::LabView>(m_font, std::move(host));

@@ -1388,6 +1388,7 @@ void CircuitLab::UI::DrawToolbar()
 		stateButton("Accendi", SimulationStatus::running, status != SimulationStatus::running);
 		ImGui::SameLine();
 		stateButton("Spegni", SimulationStatus::stopped, status != SimulationStatus::stopped);
+		DrawBenchChoices();
 		ImGui::End();
 		return;
 	}
@@ -1431,6 +1432,40 @@ void CircuitLab::UI::DrawToolbar()
 	}
 
 	ImGui::End();
+}
+
+// Sulla barra del banco: per chi è il laboratorio e i montaggi già pronti
+void CircuitLab::UI::DrawBenchChoices()
+{
+	ImGui::SameLine(0.0f, 24.0f);
+	ImGui::AlignTextToFramePadding();
+	ImGui::TextUnformatted("Livello");
+	auto levelButton = [this](const char *label, Lab::Level level)
+	{
+		ImGui::SameLine();
+		const bool active = m_lab->GetLevel() == level;
+		if (active)
+			ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+		const bool clicked = ImGui::Button(label);
+		if (active)
+			ImGui::PopStyleColor();
+		if (clicked)
+			m_lab->SetLevel(level);
+	};
+	levelButton("Medie", Lab::Level::middleSchool);
+	levelButton("Istituto tecnico", Lab::Level::technical);
+
+	ImGui::SameLine(0.0f, 24.0f);
+	if (ImGui::Button("Montaggi pronti"))
+		ImGui::OpenPopup("##benchExamples");
+	if (ImGui::BeginPopup("##benchExamples"))
+	{
+		for (const ExampleCategory &category : m_examples)
+			for (const CircuitExample &example : category.examples)
+				if (example.bench && ImGui::MenuItem(example.title.c_str(), nullptr, m_openExample == &example))
+					m_pendingExample = &example;
+		ImGui::EndPopup();
+	}
 }
 
 // Barra in fondo: stato e tempo simulato, file corrente, eventuali errori, modalità di
@@ -3452,6 +3487,14 @@ void CircuitLab::UI::LoadExample(const CircuitExample &example)
 	}
 	m_showOscilloscope = !example.probes.empty();
 
+	// Un montaggio per il banco si apre lì, con il banco inquadrato dall'inizio
+	if (example.bench)
+	{
+		SetLabActive(true);
+		m_lab->Reset();
+		m_lab->ResetZoom();
+	}
+
 	// Gli esempi sono disegnati nell'angolo in alto a sinistra della vista iniziale
 	ResetZoom();
 	m_onSetSimulationStatus(SimulationStatus::running);
@@ -3463,13 +3506,26 @@ void CircuitLab::UI::DrawExampleWindow()
 	if (!m_openExample)
 		return;
 
-	// In basso, a destra della posizione iniziale dell'oscilloscopio
-	ImGui::SetNextWindowPos({ 464.0f, static_cast<float>(m_height) - STATUS_BAR_HEIGHT - 162.0f }, ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowSize({ 500.0f, 150.0f }, ImGuiCond_FirstUseEver);
+	// Sul banco in alto, accanto al cassetto, dove non copre gli avvisi; nello schema in basso,
+	// a destra della posizione iniziale dell'oscilloscopio. Sono due finestre distinte, ognuna
+	// con la sua posizione
+	ImGuiWindowFlags flags = ImGuiWindowFlags_NoFocusOnAppearing;
+	if (m_labActive)
+	{
+		ImGui::SetNextWindowPos({ Lab::LabView::DRAWER_WIDTH + 12.0f, CanvasTop() + 10.0f }, ImGuiCond_FirstUseEver);
+		ImGui::SetNextWindowSizeConstraints({ 340.0f, 0.0f }, { 340.0f, FLT_MAX });
+		flags |= ImGuiWindowFlags_AlwaysAutoResize;
+	}
+	else
+	{
+		ImGui::SetNextWindowPos({ 464.0f, static_cast<float>(m_height) - STATUS_BAR_HEIGHT - 162.0f }, ImGuiCond_FirstUseEver);
+		ImGui::SetNextWindowSize({ 500.0f, 150.0f }, ImGuiCond_FirstUseEver);
+	}
 
 	bool open = true;
 	// "###" fissa l'identità della finestra: il titolo cambia da un esempio all'altro
-	if (ImGui::Begin((m_openExample->title + "###example").c_str(), &open, ImGuiWindowFlags_NoFocusOnAppearing))
+	const char *id = m_labActive ? "###benchExample" : "###example";
+	if (ImGui::Begin((m_openExample->title + id).c_str(), &open, flags))
 		ImGui::TextWrapped("%s", m_openExample->description.c_str());
 	ImGui::End();
 

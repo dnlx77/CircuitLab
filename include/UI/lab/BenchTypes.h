@@ -9,6 +9,10 @@
 
 namespace CircuitLab::Lab {
 
+	// Per chi è il banco: alle medie pezzi pronti e parole semplici, all'istituto tecnico
+	// valori liberi e misure
+	enum class Level { middleSchool, technical };
+
 	// Un pezzo sul banco: quello che serve per disegnarlo, letto dal circuito
 	struct PartState {
 		int id = -1;

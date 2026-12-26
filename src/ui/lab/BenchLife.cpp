@@ -54,7 +54,7 @@ std::string CircuitLab::Lab::MeterText(double value, const char *unit)
 	return buffer;
 }
 
-CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, const Power &power)
+CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, const Power &power, Level level)
 {
 	Life life;
 	if (!power.on)
@@ -93,8 +93,9 @@ CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, con
 			{
 				state.overload = true;
 				blamed = std::max(blamed, current);
-				life.warnings.push_back("Troppa corrente nel LED " + Name(part) + " (" + CurrentText(current) +
-					"): uno vero si brucerebbe. Metti in serie una resistenza pi\xC3\xB9 grande.");
+				const std::string amount = level == Level::technical ? " (" + CurrentText(current) + ")" : "";
+				life.warnings.push_back("Troppa corrente nel LED " + Name(part) + amount +
+					": uno vero si brucerebbe. Metti in serie una resistenza pi\xC3\xB9 grande.");
 			}
 			break;
 

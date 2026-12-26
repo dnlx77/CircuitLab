@@ -824,6 +824,51 @@
                     ]
                 }
             ]
+        },
+        {
+            "name": "Montaggi da laboratorio",
+            "examples": [
+                {
+                    "file": "laboratorio_lampadina.json",
+                    "title": "La prima lampadina",
+                    "description": "Una pila, un interruttore e una lampadina, collegati ad anello. Clicca sull'interruttore per chiuderlo: la corrente può girare e la lampadina si accende. Poi prova a staccare un cavetto: basta interrompere l'anello in un punto e tutto si spegne.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "bench": true,
+                    "probes": []
+                },
+                {
+                    "file": "laboratorio_led.json",
+                    "title": "Un LED e la sua resistenza",
+                    "description": "Il LED si accende solo se il suo + va verso il + della pila, e vuole una resistenza che freni la corrente. Chiudi l'interruttore: il multimetro misura la tensione ai capi del LED. Poi clicca sulla resistenza e cambiala: più è grande, meno luce fa il LED.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "bench": true,
+                    "probes": []
+                },
+                {
+                    "file": "laboratorio_serie.json",
+                    "title": "Due lampadine in serie",
+                    "description": "La corrente attraversa le lampadine una dopo l'altra e la tensione della pila si divide tra loro: ognuna fa poca luce. Chiudi l'interruttore, poi confronta con il montaggio in parallelo.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "bench": true,
+                    "probes": []
+                },
+                {
+                    "file": "laboratorio_parallelo.json",
+                    "title": "Due lampadine in parallelo",
+                    "description": "Ogni lampadina è collegata direttamente alla pila: riceve tutta la tensione e fa più luce che in serie, ma la pila deve dare più corrente. Chiudi l'interruttore e prova a staccarne una: l'altra resta accesa.",
+                    "timestep": 0.001,
+                    "speed": 1,
+                    "window": 1.0,
+                    "bench": true,
+                    "probes": []
+                }
+            ]
         }
     ]
 }

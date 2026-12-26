@@ -21,6 +21,7 @@ namespace CircuitLab::Lab {
 		bool on = false;
 		SimulationResult result = SimulationResult::success;
 		std::map<int, double> current; // per componente, la corrente che entra dal terminale 0
+		std::map<int, double> voltage; // terminale 0 meno terminale 1, se sono entrambi collegati
 	};
 
 	struct PartLife {
@@ -36,7 +37,8 @@ namespace CircuitLab::Lab {
 		PartLife Of(int id) const;
 	};
 
-	Life ComputeLife(const Snapshot &snapshot, const Power &power);
+	// Il livello cambia solo le parole degli avvisi: alle medie senza numeri
+	Life ComputeLife(const Snapshot &snapshot, const Power &power, Level level = Level::technical);
 
 	// Il numero sullo schermo del multimetro, sempre di quattro cifre circa: "8.987 V", "-7.05 mA"
 	std::string MeterText(double value, const char *unit);

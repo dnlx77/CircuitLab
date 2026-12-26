@@ -1,0 +1,214 @@
+#include <algorithm>
+#include <cmath>
+#include <optional>
+
+#include "UI/lab/BenchGeometry.h"
+#include "UI/lab/BenchInfo.h"
+
+namespace {
+	using CircuitLab::ComponentType;
+	using CircuitLab::ComponentValue;
+	using CircuitLab::Lab::Choice;
+	using CircuitLab::Lab::PartLife;
+	using CircuitLab::Lab::PartState;
+	using CircuitLab::Lab::Power;
+	using CircuitLab::Lab::MeterText;
+
+	constexpr double NO_CURRENT = 1e-6;    // A: sotto, per lo studente non passa niente
+	constexpr float LOW_LIGHT = 0.4f;      // luminosità sotto cui è "poca luce"
+	constexpr double REVERSE_VOLTAGE = 0.5; // V: un LED così polarizzato è montato al contrario
+
+	double Value(const PartState &part, ComponentValue key, double fallback)
+	{
+		const auto it = part.values.find(key);
+		return it != part.values.end() ? it->second : fallback;
+	}
+
+	double CurrentOf(const PartState &part, const Power &power)
+	{
+		const auto it = power.current.find(part.id);
+		return it != power.current.end() ? it->second : 0.0;
+	}
+
+	// La tensione ai capi (terminale 0 meno terminale 1), se si può sapere
+	std::optional<double> VoltageOf(const PartState &part, const Power &power)
+	{
+		const double current = CurrentOf(part, power);
+		switch (part.type)
+		{
+		case ComponentType::resistor:
+			return current * Value(part, ComponentValue::resistance, 1000.0);
+		case ComponentType::lamp:
+		{
+			const double volts = Value(part, ComponentValue::nominalVoltage, 9.0);
+			const double watts = std::max(Value(part, ComponentValue::nominalPower, 1.0), 1e-9);
+			return current * volts * volts / watts;
+		}
+		case ComponentType::battery:
+			// La corrente entra dal polo positivo: quando la pila eroga è negativa
+			return Value(part, ComponentValue::voltage, 9.0) + current * Value(part, ComponentValue::internalResistance, 1.0);
+		default:
+		{
+			const auto it = power.voltage.find(part.id);
+			if (it == power.voltage.end())
+				return std::nullopt;
+			return it->second;
+		}
+		}
+	}
+
+	std::string WattText(double watts)
+	{
+		return watts < 1.0 ? MeterText(watts * 1000.0, "mW") : MeterText(watts, "W");
+	}
+
+	std::vector<std::string> SimpleWords(const PartState &part, const Power &power, const PartLife &life)
+	{
+		const bool flowing = std::abs(CurrentOf(part, power)) > NO_CURRENT;
+		switch (part.type)
+		{
+		case ComponentType::led:
+		case ComponentType::lamp:
+		{
+			const std::string word = CircuitLab::Lab::StateWord(part, life);
+			if (word == "troppa corrente")
+				return { "Troppa corrente!" };
+			if (word == "poca luce")
+				return { "Acceso, ma fa poca luce" };
+			if (word == "acceso")
+				return { "Acceso" };
+			const auto voltage = VoltageOf(part, power);
+			if (part.type == ComponentType::led && voltage && *voltage < -REVERSE_VOLTAGE)
+				return { "Spento", "\xC3\x88 montato al contrario:", "il + va verso il + della pila" };
+			return { "Spento" };
+		}
+		case ComponentType::switchComponent:
+			return { part.switchClosed ? "Chiuso: la corrente pu\xC3\xB2 passare" : "Aperto: la corrente si ferma" };
+		case ComponentType::battery:
+			if (life.overload)
+				return { "Cortocircuito!" };
+			return { flowing ? "Sta dando corrente" : "Non d\xC3\xA0 corrente" };
+		case ComponentType::multimeter:
+			return { "Sullo schermo: " + life.display };
+		default:
+			return { flowing ? "La corrente passa" : "Non passa corrente" };
+		}
+	}
+
+	std::vector<std::string> Measures(const PartState &part, const Power &power, const PartLife &life)
+	{
+		if (part.type == ComponentType::multimeter)
+			return { "Lettura: " + life.display };
+
+		std::vector<std::string> lines;
+		const double current = std::abs(CurrentOf(part, power));
+		const auto voltage = VoltageOf(part, power);
+		if (voltage)
+			lines.push_back("Tensione: " + MeterText(std::abs(*voltage), "V"));
+		lines.push_back("Corrente: " + MeterText(current * 1000.0, "mA"));
+		if (voltage)
+			lines.push_back(std::string(part.type == ComponentType::battery ? "Potenza erogata: " : "Potenza: ") +
+				WattText(std::abs(*voltage) * current));
+		if (life.overload)
+			lines.push_back(part.type == ComponentType::battery ? "Cortocircuito!" : "Troppa corrente!");
+		if (part.type == ComponentType::led && voltage && *voltage < -REVERSE_VOLTAGE)
+			lines.push_back("Polarizzato al contrario");
+		return lines;
+	}
+}
+
+const char *CircuitLab::Lab::ChoiceTitle(ComponentType type)
+{
+	switch (type)
+	{
+	case ComponentType::resistor:   return "Valore";
+	case ComponentType::battery:    return "Pila";
+	case ComponentType::lamp:       return "Lampadina";
+	case ComponentType::led:        return "Colore";
+	case ComponentType::multimeter: return "Misura";
+	default:                        return "";
+	}
+}
+
+const std::vector<CircuitLab::Lab::Choice> &CircuitLab::Lab::ChoicesFor(ComponentType type)
+{
+	auto ohm = [](const char *label, double value) { return Choice{ label, { { ComponentValue::resistance, value } } }; };
+	auto lamp = [](const char *label, double volts, double watts)
+	{
+		return Choice{ label, { { ComponentValue::nominalVoltage, volts }, { ComponentValue::nominalPower, watts } } };
+	};
+
+	static const std::vector<Choice> resistors{ ohm("100 Ohm", 100), ohm("220 Ohm", 220), ohm("330 Ohm", 330),
+		ohm("470 Ohm", 470), ohm("1 kOhm", 1000), ohm("2.2 kOhm", 2200), ohm("4.7 kOhm", 4700), ohm("10 kOhm", 10000) };
+	static const std::vector<Choice> batteries{ { "4.5 V", { { ComponentValue::voltage, 4.5 } } },
+		{ "9 V", { { ComponentValue::voltage, 9.0 } } } };
+	static const std::vector<Choice> lamps{ lamp("4.5 V, 1 W", 4.5, 1.0), lamp("9 V, 1 W", 9.0, 1.0), lamp("12 V, 2 W", 12.0, 2.0) };
+	static const std::vector<Choice> leds{ { "Rosso", { { ComponentValue::ledColor, 0 } } }, { "Giallo", { { ComponentValue::ledColor, 1 } } },
+		{ "Verde", { { ComponentValue::ledColor, 2 } } }, { "Blu", { { ComponentValue::ledColor, 3 } } } };
+	static const std::vector<Choice> meters{ { "Tensione (V)", { { ComponentValue::meterMode, 0 } } },
+		{ "Corrente (mA)", { { ComponentValue::meterMode, 1 } } } };
+	static const std::vector<Choice> none;
+
+	switch (type)
+	{
+	case ComponentType::resistor:   return resistors;
+	case ComponentType::battery:    return batteries;
+	case ComponentType::lamp:       return lamps;
+	case ComponentType::led:        return leds;
+	case ComponentType::multimeter: return meters;
+	default:                        return none;
+	}
+}
+
+int CircuitLab::Lab::ChoiceOf(const PartState &part)
+{
+	const std::vector<Choice> &choices = ChoicesFor(part.type);
+	for (int i = 0; i < static_cast<int>(choices.size()); i++)
+	{
+		bool same = true;
+		for (const auto &[key, value] : choices[i].values)
+		{
+			const auto it = part.values.find(key);
+			same = same && it != part.values.end() && std::abs(it->second - value) <= 1e-9 * std::max(1.0, std::abs(value));
+		}
+		if (same)
+			return i;
+	}
+	return -1;
+}
+
+std::string CircuitLab::Lab::StateWord(const PartState &part, const PartLife &life)
+{
+	if (part.type != ComponentType::led && part.type != ComponentType::lamp)
+		return {};
+	if (life.overload)
+		return "troppa corrente";
+	if (life.brightness <= 0.0f)
+		return {};
+	return life.brightness < LOW_LIGHT ? "poca luce" : "acceso";
+}
+
+std::string CircuitLab::Lab::ColorBandText(double ohm)
+{
+	static const char *const names[] = { "nero", "marrone", "rosso", "arancione", "giallo",
+		"verde", "blu", "viola", "grigio", "bianco" };
+	const auto [first, second, exponent] = ResistorBands(ohm);
+	const char *multiplier = exponent == -2 ? "argento" : exponent == -1 ? "oro" : names[exponent];
+	return std::string(names[first]) + ", " + names[second] + ", " + multiplier + ", oro";
+}
+
+std::vector<std::string> CircuitLab::Lab::DescribePart(const PartState &part, const Power &power, const PartLife &life, Level level)
+{
+	std::vector<std::string> lines;
+	if (level == Level::technical && part.type == ComponentType::resistor)
+		lines.push_back("Colori: " + ColorBandText(Value(part, ComponentValue::resistance, 1000.0)));
+
+	if (!power.on)
+		lines.push_back("Banco spento");
+	else if (power.result != SimulationResult::success)
+		lines.push_back("Non riesco a calcolare il circuito");
+	else
+		for (std::string &line : level == Level::middleSchool ? SimpleWords(part, power, life) : Measures(part, power, life))
+			lines.push_back(std::move(line));
+	return lines;
+}

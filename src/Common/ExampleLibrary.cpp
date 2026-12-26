@@ -45,6 +45,7 @@ namespace {
 		example.windowTime = j.at("window");
 		example.startFromDc = j.value("startFromDc", false);
 		example.scopeXY = j.value("scopeMode", "rolling") == "xy";
+		example.bench = j.value("bench", false);
 		for (const auto &probe : j.at("probes"))
 			example.probes.push_back(ReadProbe(probe));
 		return example;

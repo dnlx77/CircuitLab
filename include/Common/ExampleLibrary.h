@@ -29,6 +29,7 @@ namespace CircuitLab {
 		bool startFromDc = false;    // parte dal punto di lavoro DC (amplificatori accoppiati in alternata)
 		bool scopeXY = false;        // oscilloscopio in modalità X-Y invece che nel tempo
 		std::vector<ExampleProbe> probes;
+		bool bench = false;          // montaggio per il banco del laboratorio: si apre lì
 	};
 
 	struct ExampleCategory {

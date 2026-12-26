@@ -28,7 +28,12 @@ namespace CircuitLab::Lab {
 			std::function<Power()> power;                       // banco acceso e correnti dei pezzi
 		};
 
+		static constexpr float DRAWER_WIDTH = 168.0f; // il cassetto, a sinistra, in pixel
+
 		LabView(const sf::Font &font, Host host);
+
+		Level GetLevel() const { return m_level; }
+		void SetLevel(Level level) { m_level = level; }
 
 		// Dimentica selezione e gesto in corso (circuito cambiato, o si lascia il banco)
 		void Reset();
@@ -72,6 +77,7 @@ namespace CircuitLab::Lab {
 
 		const sf::Font &m_font;
 		Host m_host;
+		Level m_level = Level::middleSchool;
 
 		sf::FloatRect m_canvas;
 		sf::Vector2u m_windowSize;
@@ -104,6 +110,8 @@ namespace CircuitLab::Lab {
 		void DrawBench(sf::RenderWindow &window) const;
 		void DrawCables(sf::RenderWindow &window, const Snapshot &snapshot, Vec2 mouse) const;
 		void DrawDrawer(sf::RenderWindow &window) const;
+		void DrawBadge(sf::RenderWindow &window, const PartState &part, const PartLife &life) const;
+		void DrawChoices(const PartState &part);
 		void DrawWarnings(sf::RenderWindow &window, const std::vector<std::string> &warnings) const;
 	};
 }
