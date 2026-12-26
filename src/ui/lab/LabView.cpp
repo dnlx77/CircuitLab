@@ -98,6 +98,21 @@ void CircuitLab::Lab::LabView::ResetZoom()
 	m_origin = Vec2();
 }
 
+void CircuitLab::Lab::LabView::Fit(Vec2 low, Vec2 high, Vec2 canvas, float top)
+{
+	constexpr float BOTTOM = 40.0f; // lo spazio degli avvisi
+	const Vec2 free(canvas.x - DRAWER_WIDTH - 20.0f, canvas.y - top - BOTTOM);
+	ResetZoom();
+	if (low.x >= DRAWER_WIDTH && low.y >= top && high.x <= canvas.x && high.y <= canvas.y - BOTTOM)
+		return;
+
+	const Vec2 size = high - low;
+	m_zoom = std::clamp(std::min({ 1.0f, free.x / std::max(size.x, 1.0f), free.y / std::max(size.y, 1.0f) }), ZOOM_MIN, 1.0f);
+	// Al centro dello spazio libero
+	const Vec2 screen(DRAWER_WIDTH + 10.0f + free.x / 2.0f, top + free.y / 2.0f);
+	m_origin = (low + high) * 0.5f - screen * (1.0f / m_zoom);
+}
+
 void CircuitLab::Lab::LabView::SetCanvas(const sf::FloatRect &pixels, const sf::Vector2u &windowSize)
 {
 	m_canvas = pixels;

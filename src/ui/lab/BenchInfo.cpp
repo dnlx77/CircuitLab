@@ -57,6 +57,29 @@ namespace {
 		}
 	}
 
+	// I terminali di un pezzo che ne ha più di due: con la corrente del solo primo (la base o il
+	// gate) un transistor che conduce sembrerebbe spento
+	int TerminalCount(const PartState &part)
+	{
+		return static_cast<int>(CircuitLab::Lab::ShapeOf(part.type).posts.size());
+	}
+
+	double CurrentAt(const PartState &part, const Power &power, int terminal)
+	{
+		const auto it = power.terminalCurrent.find({ part.id, terminal });
+		return it != power.terminalCurrent.end() ? it->second : 0.0;
+	}
+
+	bool Flows(const PartState &part, const Power &power)
+	{
+		if (TerminalCount(part) <= 2)
+			return std::abs(CurrentOf(part, power)) > NO_CURRENT;
+		for (int i = 0; i < TerminalCount(part); i++)
+			if (std::abs(CurrentAt(part, power, i)) > NO_CURRENT)
+				return true;
+		return false;
+	}
+
 	std::string WattText(double watts)
 	{
 		return watts < 1.0 ? MeterText(watts * 1000.0, "mW") : MeterText(watts, "W");
@@ -64,7 +87,7 @@ namespace {
 
 	std::vector<std::string> SimpleWords(const PartState &part, const Power &power, const PartLife &life)
 	{
-		const bool flowing = std::abs(CurrentOf(part, power)) > NO_CURRENT;
+		const bool flowing = Flows(part, power);
 		switch (part.type)
 		{
 		case ComponentType::led:
@@ -101,6 +124,23 @@ namespace {
 			return { "Lettura: " + life.display };
 
 		std::vector<std::string> lines;
+		if (TerminalCount(part) > 2)
+		{
+			// Una corrente per morsetto, col suo nome (il trasformatore ha due avvolgimenti)
+			const auto &posts = CircuitLab::Lab::ShapeOf(part.type).posts;
+			for (int i = 0; i < TerminalCount(part); i++)
+			{
+				std::string name = posts[i].label;
+				if (part.type == ComponentType::transformer)
+				{
+					if (i % 2 != 0)
+						continue;
+					name = i == 0 ? "primario" : "secondario";
+				}
+				lines.push_back("Corrente " + name + ": " + MeterText(std::abs(CurrentAt(part, power, i)) * 1000.0, "mA"));
+			}
+			return lines;
+		}
 		const double current = std::abs(CurrentOf(part, power));
 		const auto voltage = VoltageOf(part, power);
 		if (voltage)

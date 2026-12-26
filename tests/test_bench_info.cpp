@@ -175,3 +175,18 @@ TEST_CASE("Medie: l'avviso sul LED non riporta la corrente", "[bench-info]")
 	CHECK(simple.warnings[0].find("mA") == std::string::npos);
 	CHECK(technical.warnings[0].find("(50 mA)") != std::string::npos);
 }
+
+// La corrente del terminale 0 di un transistor è quella della base (o del gate, che è zero)
+TEST_CASE("Pezzi a tre terminali: conta la corrente di ogni morsetto, non solo del primo", "[bench-info]")
+{
+	const PartState mosfet = Part(ComponentType::mosfetN);
+	Power power = On(0.0);
+	power.terminalCurrent = { { { 1, 0 }, 0.0 }, { { 1, 1 }, 0.5 }, { { 1, 2 }, -0.5 } };
+	CHECK(DescribePart(mosfet, power, PartLife{}, Level::middleSchool) ==
+		std::vector<std::string>{ "La corrente passa" });
+	CHECK(DescribePart(mosfet, power, PartLife{}, Level::technical) ==
+		std::vector<std::string>{ "Corrente G: 0.000 mA", "Corrente D: 500.0 mA", "Corrente S: 500.0 mA" });
+
+	const auto transformer = DescribePart(Part(ComponentType::transformer), power, PartLife{}, Level::technical);
+	CHECK(transformer == std::vector<std::string>{ "Corrente primario: 0.000 mA", "Corrente secondario: 500.0 mA" });
+}

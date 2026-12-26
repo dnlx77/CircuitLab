@@ -21,6 +21,7 @@ namespace CircuitLab::Lab {
 		bool on = false;
 		SimulationResult result = SimulationResult::success;
 		std::map<int, double> current; // per componente, la corrente che entra dal terminale 0
+		std::map<TerminalRef, double> terminalCurrent; // quella che entra da ciascun terminale
 		std::map<int, double> voltage; // terminale 0 meno terminale 1, se sono entrambi collegati
 	};
 

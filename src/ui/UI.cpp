@@ -1985,6 +1985,40 @@ void CircuitLab::UI::DrawWires()
 		DrawParticles(nodePositions);
 }
 
+// Sul banco la massa non c'è: lo 0 V è il polo negativo della pila. Nello schema lo si indica con
+// il suo simbolo, appeso al punto più basso dei fili di quel nodo. È solo un disegno: non è un
+// componente, non si seleziona e non si salva, e sparisce se si mette una massa vera.
+void CircuitLab::UI::DrawReferenceGround()
+{
+	if (!m_onGetBatteryReferences)
+		return;
+
+	for (const auto &[compId, termIndex] : m_onGetBatteryReferences())
+	{
+		const int nodeViewId = m_graph.NodeViewIdOfTerminal(compId, termIndex);
+		if (nodeViewId == -1)
+			continue; // il polo non ha fili
+
+		const NodeView *lowest = nullptr;
+		for (const int id : m_graph.CollectGroup(nodeViewId))
+		{
+			const NodeView *node = m_graph.FindNodeView(id);
+			if (node && (!lowest || node->position.y > lowest->position.y ||
+				(node->position.y == lowest->position.y && node->position.x < lowest->position.x)))
+				lowest = node;
+		}
+		if (!lowest)
+			continue;
+
+		// Il terminale del simbolo sta sopra al suo centro: va sul nodo
+		const ComponentView ground(0, Vec2(), 0.0f, "", ComponentType::ground);
+		const Vec2i terminal = ground.GetComponentDesign().terminalOffset.front();
+		ComponentView symbol(0, lowest->position - Vec2(static_cast<float>(terminal.x), static_cast<float>(terminal.y)),
+			0.0f, "", ComponentType::ground);
+		symbol.DrawSymbol(m_window, sf::Color::White, WaveFormType::none, false);
+	}
+}
+
 void CircuitLab::UI::DrawNodes()
 {
 	// Cerchi verdi; quelli selezionati (singolarmente o nel gruppo scelto col rettangolo, anche
@@ -3356,6 +3390,8 @@ void CircuitLab::UI::Render()
 		DrawGrid();
 
 	DrawComponents();
+
+	DrawReferenceGround();
 
 	DrawNodes();
 

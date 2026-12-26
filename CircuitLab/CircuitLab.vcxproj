@@ -171,6 +171,7 @@ xcopy /Y /D /I "$(SolutionDir)assets\examples\*.json" "$(OutDir)examples"</Comma
     <ClCompile Include="..\src\ui\UILab.cpp" />
     <ClCompile Include="..\src\ui\SchemaLayout.cpp" />
     <ClCompile Include="..\src\ui\lab\BenchGeometry.cpp" />
+    <ClCompile Include="..\src\ui\lab\BenchArrange.cpp" />
     <ClCompile Include="..\src\ui\lab\BenchInfo.cpp" />
     <ClCompile Include="..\src\ui\lab\BenchLife.cpp" />
     <ClCompile Include="..\src\ui\lab\BenchParts.cpp" />
@@ -190,6 +191,7 @@ xcopy /Y /D /I "$(SolutionDir)assets\examples\*.json" "$(OutDir)examples"</Comma
     <ClInclude Include="..\include\UI\UI.h" />
     <ClInclude Include="..\include\UI\SchemaLayout.h" />
     <ClInclude Include="..\include\UI\lab\BenchGeometry.h" />
+    <ClInclude Include="..\include\UI\lab\BenchArrange.h" />
     <ClInclude Include="..\include\UI\lab\BenchInfo.h" />
     <ClInclude Include="..\include\UI\lab\BenchLife.h" />
     <ClInclude Include="..\include\UI\lab\BenchParts.h" />

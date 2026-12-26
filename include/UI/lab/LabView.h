@@ -38,6 +38,9 @@ namespace CircuitLab::Lab {
 		// Dimentica selezione e gesto in corso (circuito cambiato, o si lascia il banco)
 		void Reset();
 		void ResetZoom();
+		// Inquadra il rettangolo dato (coordinate del banco) in un'area di canvas pixel, lasciando
+		// libera in alto una fascia di top pixel. Se ci sta già a grandezza naturale non cambia scala
+		void Fit(Vec2 low, Vec2 high, Vec2 canvas, float top);
 		float GetZoom() const { return m_zoom; }
 
 		// L'area della finestra (pixel) assegnata al banco

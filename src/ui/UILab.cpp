@@ -2,18 +2,18 @@
 // ne mostra i componenti e i collegamenti (i cavetti) e li modifica; qui si tiene allineato il
 // disegno dello schema, che ha in più le sue viste dei componenti e i suoi fili.
 #include <algorithm>
+#include <cfloat>
 #include <optional>
 #include <imgui.h>
 
 #include "UI/SchemaLayout.h"
 #include "UI/UI.h"
+#include "UI/lab/BenchArrange.h"
 #include "UI/lab/BenchGeometry.h"
 
 namespace {
-	// Il primo posto del banco utilizzabile: a sinistra c'è il cassetto
-	const CircuitLab::Vec2 BENCH_MINIMUM(250.0f, 90.0f);
-	// Nello schema, l'ingombro indicativo di un componente con la sua etichetta
-	const CircuitLab::Vec2 SCHEMA_PART_SIZE(50.0f, 50.0f);
+	// Sul banco, lo spazio lasciato in alto alla spiegazione di un esempio
+	constexpr float BENCH_DESCRIPTION_HEIGHT = 180.0f;
 }
 
 void CircuitLab::UI::CreateLabView()
@@ -59,6 +59,7 @@ void CircuitLab::UI::CreateLabView()
 		Lab::Power power;
 		power.on = m_onGetSimulationStatus() != SimulationStatus::stopped;
 		power.result = m_simulationOutput.simRes;
+		power.terminalCurrent = m_simulationOutput.terminalCurrent;
 		for (const auto &[terminal, current] : m_simulationOutput.terminalCurrent)
 			if (terminal.second == 0)
 				power.current[terminal.first] = current;
@@ -107,25 +108,43 @@ void CircuitLab::UI::SetLabActive(bool active)
 		CreateLinkParticlesList();
 }
 
-// Il circuito con le posizioni sul banco. Un componente che non ne ha ancora una (messo dallo
-// schema) la riceve adesso, ricalcando la disposizione dello schema.
+// Il circuito con le posizioni sul banco. I componenti che non ne hanno ancora una (messi dallo
+// schema) vengono disposti adesso, con i cavetti il meno possibile ingarbugliati.
 CircuitLab::Lab::Snapshot CircuitLab::UI::LabSnapshot()
 {
 	Lab::Snapshot snapshot = m_onGetBenchSnapshot();
 
-	std::vector<Lab::Occupied> occupied;
+	std::vector<Lab::ArrangePart> parts;
+	bool missing = false, placed = false;
 	for (const ComponentView &view : m_componentViewList)
-		if (view.GetBenchPosition())
-			occupied.push_back({ *view.GetBenchPosition(), Lab::ShapeOf(view.GetComponentType()).size });
+	{
+		parts.push_back({ view.GetComponentLink(), view.GetComponentType(), view.GetPosition(), view.GetBenchPosition() });
+		missing = missing || !view.GetBenchPosition();
+		placed = placed || view.GetBenchPosition();
+	}
 
-	for (ComponentView &view : m_componentViewList)
-		if (!view.GetBenchPosition())
+	if (missing)
+	{
+		// In alto a sinistra può esserci la spiegazione dell'esempio aperto
+		const float top = m_openExample ? BENCH_DESCRIPTION_HEIGHT : 20.0f;
+		const Lab::ArrangeArea area{ { Lab::LabView::DRAWER_WIDTH + 20.0f, top },
+			{ CanvasWidth() - 20.0f, CanvasHeight() - 40.0f } };
+		const std::map<int, Vec2> positions = Lab::ArrangeBench(parts, snapshot.cables, area);
+
+		Vec2 low(FLT_MAX, FLT_MAX), high(-FLT_MAX, -FLT_MAX);
+		for (ComponentView &view : m_componentViewList)
 		{
-			const Vec2 size = Lab::ShapeOf(view.GetComponentType()).size;
-			const Vec2 position = Lab::FindFreeSpot(Lab::SchemaToBench(view.GetPosition()), size, occupied, BENCH_MINIMUM);
+			const Vec2 position = positions.at(view.GetComponentLink());
 			view.SetBenchPosition(position);
-			occupied.push_back({ position, size });
+			const Vec2 half = Lab::ShapeOf(view.GetComponentType()).size * 0.5f;
+			low = Vec2(std::min(low.x, position.x - half.x), std::min(low.y, position.y - half.y));
+			high = Vec2(std::max(high.x, position.x + half.x), std::max(high.y, position.y + half.y + 20.0f));
 		}
+
+		// Un circuito tutto nuovo per il banco si inquadra intero
+		if (!placed)
+			m_lab->Fit(low, high, Vec2(CanvasWidth(), CanvasHeight()), top);
+	}
 
 	for (Lab::PartState &part : snapshot.parts)
 		for (const ComponentView &view : m_componentViewList)

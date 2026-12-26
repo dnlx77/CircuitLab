@@ -555,6 +555,14 @@ bool CircuitLab::Circuit::NeedsBatteryReference() const
 void CircuitLab::Circuit::StampBenchReferences()
 {
 	const int ground = static_cast<int>(m_nodesMap.size());
+	auto indexOf = [this, ground](const Terminal &t) { return t.GetNodeId() > 0 ? m_nodesMap.at(t.GetNodeId()) : ground; };
+	for (const int reference : ChooseReferences(indexOf, ground))
+		m_circuitMatrix(reference, reference) += BENCH_REFERENCE_CONDUCTANCE;
+}
+
+std::vector<int> CircuitLab::Circuit::ChooseReferences(const std::function<int(const Terminal &)> &indexOf, int ground,
+	std::vector<std::pair<int, int>> *source) const
+{
 	std::vector<int> parent(ground + 1);
 	std::iota(parent.begin(), parent.end(), 0);
 
@@ -564,7 +572,6 @@ void CircuitLab::Circuit::StampBenchReferences()
 			i = parent[i] = parent[parent[i]];
 		return i;
 	};
-	auto indexOf = [this, ground](const Terminal &t) { return t.GetNodeId() > 0 ? m_nodesMap.at(t.GetNodeId()) : ground; };
 
 	// Un componente unisce i suoi terminali, tranne quelli isolati tra loro (trasformatore)
 	for (const auto &comp : m_components)
@@ -578,26 +585,54 @@ void CircuitLab::Circuit::StampBenchReferences()
 
 	// Come riferimento si preferisce il polo negativo di un generatore
 	std::vector<int> reference(ground + 1, -1);
+	std::vector<std::pair<int, int>> chosen(ground + 1, { -1, -1 });
 	for (const auto &comp : m_components)
 		if (comp->GetType() == ComponentType::voltageGenerator || comp->GetType() == ComponentType::battery)
 		{
 			const int negative = indexOf(comp->GetTerminals()[1]);
-			if (reference[root(negative)] == -1)
+			if (negative != ground && reference[root(negative)] == -1)
+			{
 				reference[root(negative)] = negative;
+				chosen[root(negative)] = { comp->GetId(), 1 };
+			}
 		}
 
 	const int groundRoot = root(ground);
 	for (int i = 0; i < ground; i++)
 	{
 		const int r = root(i);
-		if (r == groundRoot)
-			continue;
-		if (reference[r] == -1)
+		if (r != groundRoot && reference[r] == -1)
 			reference[r] = i;
 	}
+
+	std::vector<int> result;
 	for (int r = 0; r <= ground; r++)
 		if (r != groundRoot && root(r) == r && reference[r] != -1)
-			m_circuitMatrix(reference[r], reference[r]) += BENCH_REFERENCE_CONDUCTANCE;
+		{
+			result.push_back(reference[r]);
+			if (source && chosen[r].first != -1)
+				source->push_back(chosen[r]);
+		}
+	return result;
+}
+
+std::vector<std::pair<int, int>> CircuitLab::Circuit::GetBatteryReferences() const
+{
+	std::vector<std::pair<int, int>> references;
+	if (!NeedsBatteryReference())
+		return references;
+
+	// Gli indici dei nodi usati ora: fuori dalla modalità banco un terminale libero non ne ha
+	std::map<int, int> index;
+	for (const auto &comp : m_components)
+		for (const Terminal &terminal : comp->GetTerminals())
+			if (terminal.GetNodeId() > 0)
+				index.emplace(terminal.GetNodeId(), static_cast<int>(index.size()));
+	const int ground = static_cast<int>(index.size());
+	auto indexOf = [&index, ground](const Terminal &t) { return t.GetNodeId() > 0 ? index.at(t.GetNodeId()) : ground; };
+
+	ChooseReferences(indexOf, ground, &references);
+	return references;
 }
 
 // Rimuove un componente dal circuito insieme a tutti i link che lo coinvolgono.

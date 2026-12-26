@@ -101,7 +101,7 @@ equazioni di Ebers-Moll), MOSFET a canale N e P in interdizione, saturazione e t
 con drain e source scambiati, convergenza di Newton su circuiti difficili (trigger di Schmitt,
 amplificatore, multivibratore astabile), punto di lavoro DC, circuiti lineari, i collegamenti
 che si tolgono e la modalità banco (circuiti incompleti e senza massa), batteria, LED,
-lampadina e multimetro, e la geometria, le luci, le letture, gli avvisi e i due livelli del banco del laboratorio. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
+lampadina e multimetro, e la geometria, la disposizione automatica, le luci, le letture, gli avvisi e i due livelli del banco del laboratorio. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
 
 ```bash
 msbuild CircuitLab.slnx /p:Configuration=Release /p:Platform=x64
@@ -186,6 +186,12 @@ della batteria, anche quando lo si guarda nello schema.
 
 Dopo ogni modifica fatta sul banco lo schema viene ridisegnato in modo ordinato (generatore a sinistra,
 serie in riga, rami in parallelo uno sotto l'altro), indipendentemente da dove stanno i pezzi.
+
+Al contrario, un circuito nato nello schema viene disposto sul banco da solo, in modo che i cavetti si
+incrocino il meno possibile e non passino sopra ai pezzi (nei circuiti più intricati qualche incrocio
+resta). I componenti che non sono nel cassetto (condensatori, transistor, MOSFET, generatori...) compaiono
+come cartoncini con il loro simbolo. Sul banco la massa non serve: nello schema il suo simbolo indica
+dove sta lo 0 V, al polo negativo della pila; non è un componente, e sparisce se si mette una massa vera.
 
 ### Circuiti di esempio
 

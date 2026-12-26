@@ -188,3 +188,36 @@ TEST_CASE("La fabbrica crea i componenti del laboratorio", "[lab]")
 		CHECK(component->GetTerminals().size() == 2);
 	}
 }
+
+// Lo schema disegna la massa dove il circuito tiene lo 0 V: questi terminali
+TEST_CASE("Senza massa lo schema sa dov'è lo 0 V: il polo negativo di ogni pila", "[lab]")
+{
+	using References = std::vector<std::pair<int, int>>;
+	Circuit circuit;
+	const int battery = circuit.AddComponent(std::make_unique<Battery>(9.0, 1.0));
+	const int lamp = circuit.AddComponent(std::make_unique<Lamp>(9.0, 1.0));
+
+	// Il polo senza fili non è un punto del disegno
+	CHECK(circuit.GetBatteryReferences().empty());
+
+	REQUIRE(circuit.ConnectTerminals(battery, 0, lamp, 0));
+	REQUIRE(circuit.ConnectTerminals(lamp, 1, battery, 1));
+	CHECK(circuit.GetBatteryReferences() == References{ { battery, 1 } });
+	{
+		Simulation simulation(circuit, 1e-3);
+		REQUIRE(simulation.Step());
+		CHECK(simulation.Voltage(battery, 1) == Catch::Approx(0.0).margin(1e-6));
+	}
+
+	// Un secondo anello, staccato dal primo, ha il suo
+	const int second = circuit.AddComponent(std::make_unique<Battery>(4.5, 1.0));
+	const int other = circuit.AddComponent(std::make_unique<Lamp>(4.5, 1.0));
+	REQUIRE(circuit.ConnectTerminals(second, 0, other, 0));
+	REQUIRE(circuit.ConnectTerminals(other, 1, second, 1));
+	CHECK(circuit.GetBatteryReferences() == References{ { battery, 1 }, { second, 1 } });
+
+	// Con una massa vera decide lei
+	const int ground = circuit.AddComponent(MakeComponent(ComponentType::ground));
+	REQUIRE(circuit.ConnectTerminals(ground, 0, battery, 1));
+	CHECK(circuit.GetBatteryReferences().empty());
+}

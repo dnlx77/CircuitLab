@@ -67,6 +67,8 @@ namespace CircuitLab {
 		using fnSetWaveFormType = std::function<void(int, WaveFormType)>;
 		using fnGetBenchSnapshot = std::function<Lab::Snapshot()>;
 		using fnSetBenchMode = std::function<void(bool on)>;
+		// I terminali presi come 0 V quando non c'è la massa (vedi Circuit::GetBatteryReferences)
+		using fnGetBatteryReferences = std::function<std::vector<std::pair<int, int>>()>;
 		// Toglie il collegamento diretto tra due terminali (un cavetto del banco)
 		using fnDisconnect = std::function<void(int compId1, int termIndex1, int compId2, int termIndex2)>;
 		using fnGetOscilloscopeChannels = std::function<std::vector<OscilloscopeChannel>()>;
@@ -326,6 +328,8 @@ namespace CircuitLab {
 		void LabRemovePart(int compId);
 		void ArrangeSchemaView();
 		void DrawBenchChoices();
+		void DrawReferenceGround();
+		fnGetBatteryReferences m_onGetBatteryReferences;
 		fnGetOscilloscopeChannels m_onGetOscilloscopeChannels;
 		fnAddChannel m_onAddChannel;
 		fnSetChannelActive m_onSetChannelActive;
@@ -505,6 +509,7 @@ namespace CircuitLab {
 		void SetOnGetComponentDrawState(const fnGetComponentDrawState &func) { m_onGetComponentDrawState = func; }
 		void SetOnSetWaveFormType(const fnSetWaveFormType &func) { m_onSetWaveFormType = func; }
 		void SetOnGetBenchSnapshot(const fnGetBenchSnapshot &func) { m_onGetBenchSnapshot = func; }
+		void SetOnGetBatteryReferences(const fnGetBatteryReferences &func) { m_onGetBatteryReferences = func; }
 		void SetOnSetBenchMode(const fnSetBenchMode &func) { m_onSetBenchMode = func; }
 		void SetOnDisconnect(const fnDisconnect &func) { m_onDisconnect = func; }
 		void SetOnGetOscilloscopeChannels(const fnGetOscilloscopeChannels &func) { m_onGetOscilloscopeChannels = func; }

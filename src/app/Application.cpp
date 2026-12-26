@@ -464,6 +464,12 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 			return snapshot;
 		});
 
+	m_ui->SetOnGetBatteryReferences([this]()
+		{
+			UiLock lock(m_circuitMutex, m_uiWaiters);
+			return m_circuit->GetBatteryReferences();
+		});
+
 	m_ui->SetOnSetBenchMode([this](bool on)
 		{
 			UiLock lock(m_circuitMutex, m_uiWaiters);
