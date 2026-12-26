@@ -171,6 +171,9 @@ segnala cortocircuiti, troppa corrente in un LED o nel multimetro e lampadine so
 Il banco non richiede il simbolo di massa: in un circuito senza massa lo 0 V è il polo negativo
 della batteria, anche quando lo si guarda nello schema.
 
+Dopo ogni modifica fatta sul banco lo schema viene ridisegnato in modo ordinato (generatore a sinistra,
+serie in riga, rami in parallelo uno sotto l'altro), indipendentemente da dove stanno i pezzi.
+
 ### Circuiti di esempio
 
 | Categoria | Circuiti |

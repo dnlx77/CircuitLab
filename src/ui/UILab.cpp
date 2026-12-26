@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <imgui.h>
 
+#include "UI/SchemaLayout.h"
 #include "UI/UI.h"
 #include "UI/lab/BenchGeometry.h"
 
@@ -30,12 +31,12 @@ void CircuitLab::UI::CreateLabView()
 	host.connect = [this](TerminalRef a, TerminalRef b)
 	{
 		if (m_onCreateLink(a.first, a.second, b.first, b.second))
-			SyncSchemaWires();
+			ArrangeSchemaView();
 	};
 	host.disconnect = [this](TerminalRef a, TerminalRef b)
 	{
 		m_onDisconnect(a.first, a.second, b.first, b.second);
-		SyncSchemaWires();
+		ArrangeSchemaView();
 	};
 	host.toggleSwitch = [this](int compId) { m_onToggleSwitch(compId); };
 	host.setValue = [this](int compId, ComponentValue key, double value)
@@ -83,6 +84,8 @@ void CircuitLab::UI::SetLabActive(bool active)
 	if (m_onSetBenchMode)
 		m_onSetBenchMode(active);
 	CreateLinkViewCurrentList();
+	if (!active)
+		CreateLinkParticlesList();
 }
 
 // Il circuito con le posizioni sul banco. Un componente che non ne ha ancora una (messo dallo
@@ -116,15 +119,10 @@ void CircuitLab::UI::LabAddPart(ComponentType type, Vec2 benchPosition)
 {
 	const int id = m_onCircuitChange(type);
 
-	// Nello schema va nel punto corrispondente, o nel primo libero lì accanto
-	std::vector<Lab::Occupied> occupied;
-	for (const ComponentView &view : m_componentViewList)
-		occupied.push_back({ view.GetPosition(), SCHEMA_PART_SIZE });
-	const Vec2 position = Lab::FindFreeSpot(Lab::BenchToSchema(benchPosition), SCHEMA_PART_SIZE, occupied, Vec2(40.0f, 40.0f));
-
+	// Il posto nello schema lo decide la disposizione automatica
 	const ComponentTypeInfo *info = FindComponentType(type);
-	AddViewComponent(id, info ? info->displayName : "Component", type, position, DEFAULT_ROTATION, false, benchPosition);
-	SnapComponentToGrid(m_componentViewList.back());
+	AddViewComponent(id, info ? info->displayName : "Component", type, Vec2(), DEFAULT_ROTATION, false, benchPosition);
+	ArrangeSchemaView();
 
 	// L'interruttore arriva sul banco aperto, come lo si vede nel cassetto: è lo studente a chiuderlo
 	if (type == ComponentType::switchComponent && m_onIsSwitchClosed(id))
@@ -138,21 +136,46 @@ void CircuitLab::UI::LabRemovePart(int compId)
 	for (const Lab::Cable &cable : m_onGetBenchSnapshot().cables)
 		if (cable.a.first == compId || cable.b.first == compId)
 			m_onDisconnect(cable.a.first, cable.a.second, cable.b.first, cable.b.second);
-	SyncSchemaWires();
 	DeleteComponent(compId);
-	CreateLinkViewCurrentList();
+	ArrangeSchemaView();
 }
 
-void CircuitLab::UI::SyncSchemaWires()
+// Dopo una modifica fatta sul banco lo schema si ridisegna da capo, ordinato e senza
+// guardare dove stanno i pezzi sul banco
+void CircuitLab::UI::ArrangeSchemaView()
 {
 	std::vector<std::pair<TerminalRef, TerminalRef>> cables;
 	for (const Lab::Cable &cable : m_onGetBenchSnapshot().cables)
 		cables.emplace_back(cable.a, cable.b);
 
-	m_graph.MatchGroups(Lab::ConnectedGroups(cables), [this](const TerminalRef &terminal)
-		{
-			const std::vector<sf::Vector2f> positions = GetTerminalPositionbyCompId(terminal.first);
-			return terminal.second < static_cast<int>(positions.size()) ? FromSf(positions[terminal.second]) : Vec2();
-		});
+	std::vector<SchemaPart> parts;
+	for (ComponentView &view : m_componentViewList)
+	{
+		view.SetRotation(DEFAULT_ROTATION);
+		view.SetMirrored(false);
+		SchemaPart part{ view.GetComponentLink(), view.GetComponentType() };
+		for (int i = 0; i < static_cast<int>(view.GetComponentDesign().terminalOffset.size()); i++)
+			part.terminals.push_back(FromSf(GetRotatedTerminalPos(view, i)));
+		parts.push_back(std::move(part));
+	}
+
+	const SchemaLayout layout = ArrangeSchema(parts, Lab::ConnectedGroups(cables));
+	for (ComponentView &view : m_componentViewList)
+	{
+		const SchemaPlacement &place = layout.parts.at(view.GetComponentLink());
+		view.SetPosition(place.position);
+		view.SetRotation(place.rotation);
+	}
+
+	m_graph.Clear();
+	for (const SchemaNet &net : layout.nets)
+	{
+		std::vector<int> ids;
+		for (const SchemaPoint &point : net.points)
+			ids.push_back(point.terminal.first == -1 ? m_graph.AddNodeView(-1, point.position)
+				: m_graph.EnsureTerminalNodeView(point.terminal.first, point.terminal.second, point.position));
+		for (const auto &[a, b] : net.wires)
+			m_graph.AddBusEdge(ids[a], ids[b]);
+	}
 	CreateLinkViewCurrentList();
 }

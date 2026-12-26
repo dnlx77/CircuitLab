@@ -106,6 +106,8 @@
     <!-- WireGraph (topologia dei fili della UI) usa solo Vec2 del nucleo: niente SFML -->
     <ClCompile Include="..\src\ui\WireGraph.cpp" />
     <ClCompile Include="..\src\ui\lab\BenchGeometry.cpp" />
+    <ClCompile Include="..\src\ui\SchemaLayout.cpp" />
+    <ClCompile Include="test_schema_layout.cpp" />
     <ClCompile Include="..\src\ui\lab\BenchLife.cpp" />
   </ItemGroup>
   <ItemGroup>
