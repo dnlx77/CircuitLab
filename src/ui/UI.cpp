@@ -3481,6 +3481,7 @@ void CircuitLab::UI::LoadExample(const CircuitExample &example)
 	m_onSetSimulationStatus(SimulationStatus::stopped);
 	if (!m_onLoad(example.path))
 		return;
+	m_schemaTiming.reset(); // l'esempio porta passo e velocità suoi
 
 	// Nessun file corrente: "Salva" chiede dove, invece di sovrascrivere l'esempio
 	m_currentFilePath.clear();

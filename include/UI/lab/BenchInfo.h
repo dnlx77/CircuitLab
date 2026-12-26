@@ -21,7 +21,7 @@ namespace CircuitLab::Lab {
 	int ChoiceOf(const PartState &part);                          // il pezzo pronto uguale, -1 se nessuno
 
 	// La parola per lo stato di un LED o di una lampadina ("acceso", "poca luce", "troppa
-	// corrente"); vuota se è spento o se il pezzo è di un altro tipo
+	// corrente") o di un condensatore ("si carica", "carico"...); vuota se non c'è niente da dire
 	std::string StateWord(const PartState &part, const PartLife &life);
 
 	// Le righe della finestra del pezzo selezionato

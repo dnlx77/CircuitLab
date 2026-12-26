@@ -23,12 +23,14 @@ const CircuitLab::Lab::PartShape &CircuitLab::Lab::ShapeOf(ComponentType type)
 	static const PartShape lamp{ { 90, 108 }, { { { -28, 40 }, "" }, { { 28, 40 }, "" } } };
 	static const PartShape toggle{ { 116, 66 }, { { { -44, 14 }, "" }, { { 44, 14 }, "" } } };
 	static const PartShape multimeter{ { 124, 158 }, { { { -30, 60 }, "V/mA" }, { { 30, 60 }, "COM" } } };
+	static const PartShape diode{ { 130, 46 }, { { { -60, 0 }, "A" }, { { 60, 0 }, "K" } } };
+	static const PartShape capacitor{ { 76, 90 }, { { { -18, 34 }, "" }, { { 18, 34 }, "" } } };
+	static const PartShape electrolytic{ { 70, 112 }, { { { -18, 42 }, "+" }, { { 18, 42 }, "-" } } };
 	static const PartShape ground{ { 56, 64 }, { { { 0, -18 }, "" } } };
 
 	// Gli altri: un cartoncino con il simbolo, i morsetti disposti come i terminali del simbolo
 	static const PartShape twoPosts{ { 76, 112 }, { { { 0, -44 }, "" }, { { 0, 44 }, "" } } };
 	static const PartShape generator{ { 76, 112 }, { { { 0, -44 }, "+" }, { { 0, 44 }, "-" } } };
-	static const PartShape diode{ { 76, 112 }, { { { 0, -44 }, "A" }, { { 0, 44 }, "K" } } };
 	static const PartShape transformer{ { 120, 112 }, { { { -44, -40 }, "" }, { { -44, 40 }, "" }, { { 44, -40 }, "" }, { { 44, 40 }, "" } } };
 	static const PartShape changeover{ { 110, 112 }, { { { 0, 44 }, "C" }, { { -33, -44 }, "1" }, { { 33, -44 }, "2" } } };
 	static const PartShape bipolar{ { 112, 112 }, { { { -44, 0 }, "B" }, { { 40, -44 }, "C" }, { { 40, 44 }, "E" } } };
@@ -45,6 +47,8 @@ const CircuitLab::Lab::PartShape &CircuitLab::Lab::ShapeOf(ComponentType type)
 	case ComponentType::ground:           return ground;
 	case ComponentType::voltageGenerator: return generator;
 	case ComponentType::diode:            return diode;
+	case ComponentType::capacitor:        return capacitor;
+	case ComponentType::electrolytic:     return electrolytic;
 	case ComponentType::transformer:      return transformer;
 	case ComponentType::changeoverSwitch: return changeover;
 	case ComponentType::transistor:
@@ -169,6 +173,25 @@ CircuitLab::Vec2 CircuitLab::Lab::SchemaToBench(Vec2 schema)
 CircuitLab::Vec2 CircuitLab::Lab::BenchToSchema(Vec2 bench)
 {
 	return (bench - Vec2(BENCH_OFFSET_X, 0.0f)) * (1.0f / BENCH_SCALE);
+}
+
+std::string CircuitLab::Lab::CapacitorCode(double farad)
+{
+	const double picofarad = farad * 1e12;
+	if (!(picofarad >= 0.5))
+		return "0";
+	if (picofarad < 99.5)
+		return std::to_string(std::llround(picofarad));
+
+	// Due cifre e il numero di zeri che le seguono
+	int exponent = static_cast<int>(std::floor(std::log10(picofarad))) - 1;
+	long long digits = std::llround(picofarad / std::pow(10.0, exponent));
+	if (digits >= 100)
+	{
+		digits = 10;
+		exponent++;
+	}
+	return exponent > 9 ? std::string() : std::to_string(digits) + std::to_string(exponent);
 }
 
 std::array<int, 3> CircuitLab::Lab::ResistorBands(double ohm)

@@ -111,3 +111,13 @@ TEST_CASE("Banco: i cavetti uniscono i morsetti anche indirettamente", "[bench-v
 	std::sort(sizes.begin(), sizes.end());
 	CHECK(sizes == std::vector<size_t>{ 2, 3 });
 }
+
+TEST_CASE("Banco: il codice stampato sui condensatori ceramici, in picofarad", "[bench-view]")
+{
+	CHECK(CapacitorCode(100e-9) == "104");
+	CHECK(CapacitorCode(10e-9) == "103");
+	CHECK(CapacitorCode(470e-9) == "474");
+	CHECK(CapacitorCode(1e-6) == "105");
+	CHECK(CapacitorCode(47e-12) == "47");
+	CHECK(CapacitorCode(99.9e-9) == "104"); // si arrotonda a due cifre
+}

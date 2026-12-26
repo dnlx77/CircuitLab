@@ -2,7 +2,7 @@
 #include "Common/ComponentType.h"
 #include "Common/JsonRead.h"
 
-CircuitLab::Capacitor::Capacitor(double value) : Component(2, ComponentType::capacitor), m_previousVoltage(0.0)
+CircuitLab::Capacitor::Capacitor(double value, ComponentType type) : Component(2, type), m_previousVoltage(0.0)
 {
 	m_capacitance = value;
 	m_conductance = 0.0; // Ricalcolata al primo StampMatrix, quando h è noto

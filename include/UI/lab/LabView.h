@@ -28,7 +28,7 @@ namespace CircuitLab::Lab {
 			std::function<Power()> power;                       // banco acceso e correnti dei pezzi
 		};
 
-		static constexpr float DRAWER_WIDTH = 168.0f; // il cassetto, a sinistra, in pixel
+		static constexpr float DRAWER_WIDTH = 196.0f; // il cassetto, a sinistra, in pixel
 
 		LabView(const sf::Font &font, Host host);
 

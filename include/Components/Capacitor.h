@@ -20,7 +20,8 @@ namespace CircuitLab {
 		double m_previousVoltage; // v(t-h): tensione ai capi del condensatore all'ultimo step risolto
 
 	public:
-		Capacitor(double value);
+		// type: condensatore normale o elettrolitico (terminale 0 = il +), che calcolano allo stesso modo
+		Capacitor(double value, ComponentType type = ComponentType::capacitor);
 
 		// Stampa Geq = C/h con lo stesso pattern di una resistenza.
 		// h viene passato da Circuit e ricalcolato solo quando il circuito è dirty

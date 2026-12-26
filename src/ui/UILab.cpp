@@ -6,6 +6,7 @@
 #include <optional>
 #include <imgui.h>
 
+#include "Common/SimulationSettings.h"
 #include "UI/SchemaLayout.h"
 #include "UI/UI.h"
 #include "UI/lab/BenchArrange.h"
@@ -103,9 +104,40 @@ void CircuitLab::UI::SetLabActive(bool active)
 
 	if (m_onSetBenchMode)
 		m_onSetBenchMode(active);
+	SetBenchTiming(active);
 	CreateLinkViewCurrentList();
 	if (!active)
 		CreateLinkParticlesList();
+}
+
+// Sul banco passo e velocità sono nascosti: quelli lasciati dallo schema (un microsecondo, al
+// rallentatore) falserebbero cariche e scariche dei condensatori
+void CircuitLab::UI::SetBenchTiming(bool bench)
+{
+	auto apply = [this](int step, int speed)
+	{
+		if (speed != m_simSpeedIndex)
+		{
+			m_simSpeedIndex = speed;
+			m_onSetSimSpeed(SPEEDS[speed].multiplier);
+		}
+		if (step != m_hSimIndex)
+		{
+			m_hSimIndex = step;
+			m_onSetHSim(TIMESTEPS[step].seconds);
+		}
+	};
+
+	if (bench)
+	{
+		m_schemaTiming = std::make_pair(m_hSimIndex, m_simSpeedIndex);
+		apply(static_cast<int>(DEFAULT_TIMESTEP_INDEX), static_cast<int>(DEFAULT_SPEED_INDEX));
+	}
+	else if (m_schemaTiming)
+	{
+		apply(m_schemaTiming->first, m_schemaTiming->second);
+		m_schemaTiming.reset();
+	}
 }
 
 // Il banco non ha ancora tutti i componenti: un circuito che ne usa altri resta nello schema

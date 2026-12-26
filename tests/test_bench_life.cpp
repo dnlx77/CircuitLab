@@ -4,6 +4,8 @@
 #include "catch_amalgamated.hpp"
 #include "TestSupport.h"
 #include "Components/Battery.h"
+#include "Components/Capacitor.h"
+#include "Components/Diode.h"
 #include "Components/Lamp.h"
 #include "Components/Led.h"
 #include "Components/Multimeter.h"
@@ -305,4 +307,121 @@ TEST_CASE("Amperometro ai capi della pila: un solo avviso, di cortocircuito", "[
 	REQUIRE(life.warnings.size() == 1);
 	CHECK(Mentions(life, "ai capi della pila"));
 	CHECK(life.Of(bench.meter).overload);
+}
+
+namespace {
+
+	// Fa girare il banco per un po' e ne ricava lo stato dell'ultimo passo, tensioni comprese
+	Life Run(Simulation &simulation, Circuit &circuit, int steps)
+	{
+		Snapshot snapshot;
+		Power power;
+		power.on = true;
+		for (int i = 1; i < steps; i++)
+			REQUIRE(simulation.Step());
+
+		for (const auto &component : circuit.GetComponentsVector())
+		{
+			CircuitLab::Lab::PartState part;
+			part.id = component->GetId();
+			part.type = component->GetType();
+			part.values = component->GetValues();
+			part.variant = component->GetVariant();
+			snapshot.parts.push_back(part);
+		}
+		// Un passo per leggere ciascuna corrente: sono pochi e il passo è piccolo
+		for (const CircuitLab::Lab::PartState &part : snapshot.parts)
+		{
+			CurrentReport report;
+			REQUIRE(simulation.StepAndReport(part.id, report));
+			power.current[part.id] = report.main;
+		}
+		for (const CircuitLab::Lab::PartState &part : snapshot.parts)
+			power.voltage[part.id] = simulation.Voltage(part.id, 0) - simulation.Voltage(part.id, 1);
+		return ComputeLife(snapshot, power);
+	}
+}
+
+TEST_CASE("Condensatore sul banco: si carica, resta carico anche staccato, poi si scarica", "[bench-life]")
+{
+	Circuit circuit;
+	circuit.SetBenchMode(true);
+	const int battery = circuit.AddComponent(std::make_unique<Battery>(9.0, 1.0));
+	const int resistor = circuit.AddComponent(std::make_unique<Resistor>(1000.0));
+	const int capacitor = circuit.AddComponent(std::make_unique<Capacitor>(1e-3, ComponentType::electrolytic));
+	const int discharge = circuit.AddComponent(std::make_unique<Resistor>(1000.0));
+	Connect(circuit, { { { battery, 0 }, { resistor, 0 } }, { { resistor, 1 }, { capacitor, 0 } }, { { capacitor, 1 }, { battery, 1 } } });
+	Simulation simulation(circuit, 1e-3);
+
+	// Costante di tempo di un secondo: dopo un decimo si sta caricando, dopo venti è carico
+	CHECK(Run(simulation, circuit, 100).Of(capacitor).charge == CircuitLab::Lab::Charge::charging);
+	CHECK(Run(simulation, circuit, 20000).Of(capacitor).charge == CircuitLab::Lab::Charge::charged);
+
+	// Staccato dalla parte del +, tiene la sua carica
+	REQUIRE(circuit.DisconnectTerminals(resistor, 1, capacitor, 0));
+	const Life alone = Run(simulation, circuit, 2000);
+	CHECK(alone.Of(capacitor).charge == CircuitLab::Lab::Charge::charged);
+	CHECK(simulation.Voltage(capacitor, 0) - simulation.Voltage(capacitor, 1) == Approx(9.0).margin(0.05));
+
+	// Una resistenza ai suoi capi lo scarica
+	Connect(circuit, { { { capacitor, 0 }, { discharge, 0 } }, { { discharge, 1 }, { capacitor, 1 } } });
+	CHECK(Run(simulation, circuit, 100).Of(capacitor).charge == CircuitLab::Lab::Charge::discharging);
+	CHECK(Run(simulation, circuit, 20000).Of(capacitor).charge == CircuitLab::Lab::Charge::empty);
+}
+
+TEST_CASE("Elettrolitico al contrario: avviso; il condensatore ceramico invece si gira come si vuole", "[bench-life]")
+{
+	for (const ComponentType type : { ComponentType::electrolytic, ComponentType::capacitor })
+	{
+		CAPTURE(static_cast<int>(type));
+		Circuit circuit;
+		circuit.SetBenchMode(true);
+		const int battery = circuit.AddComponent(std::make_unique<Battery>(9.0, 1.0));
+		const int resistor = circuit.AddComponent(std::make_unique<Resistor>(1000.0));
+		const int capacitor = circuit.AddComponent(std::make_unique<Capacitor>(1e-4, type));
+		// Il terminale 0 verso il negativo della pila
+		Connect(circuit, { { { battery, 0 }, { resistor, 0 } }, { { resistor, 1 }, { capacitor, 1 } }, { { capacitor, 0 }, { battery, 1 } } });
+		Simulation simulation(circuit, 1e-3);
+
+		const Life life = Run(simulation, circuit, 2000);
+		const bool electrolytic = type == ComponentType::electrolytic;
+		CHECK(life.Of(capacitor).reversed == electrolytic);
+		CHECK(life.Of(capacitor).overload == electrolytic);
+		CHECK(Mentions(life, "montato al contrario") == electrolytic);
+	}
+}
+
+TEST_CASE("Diodo sul banco: avviso solo se passa troppa corrente", "[bench-life]")
+{
+	for (const double ohm : { 1000.0, 0.1 })
+	{
+		CAPTURE(ohm);
+		Circuit circuit;
+		circuit.SetBenchMode(true);
+		const int battery = circuit.AddComponent(std::make_unique<Battery>(9.0, 1.0));
+		const int resistor = circuit.AddComponent(std::make_unique<Resistor>(ohm));
+		const int diode = circuit.AddComponent(std::make_unique<Diode>());
+		Connect(circuit, { { { battery, 0 }, { resistor, 0 } }, { { resistor, 1 }, { diode, 0 } }, { { diode, 1 }, { battery, 1 } } });
+
+		const Life life = Simulate(circuit);
+		CHECK(life.Of(diode).overload == (ohm < 1.0));
+		CHECK(Mentions(life, "nel diodo") == (ohm < 1.0));
+		CHECK_FALSE(Mentions(life, "Cortocircuito"));
+	}
+}
+
+TEST_CASE("Amperometro in parallelo a un condensatore: l'avviso lo nomina", "[bench-life]")
+{
+	Circuit circuit;
+	circuit.SetBenchMode(true);
+	const int battery = circuit.AddComponent(std::make_unique<Battery>(9.0, 1.0));
+	const int resistor = circuit.AddComponent(std::make_unique<Resistor>(1000.0));
+	const int capacitor = circuit.AddComponent(std::make_unique<Capacitor>(1e-6));
+	const int meter = circuit.AddComponent(std::make_unique<Multimeter>(MeterMode::ammeter));
+	Connect(circuit, { { { battery, 0 }, { resistor, 0 } }, { { resistor, 1 }, { capacitor, 0 } }, { { capacitor, 1 }, { battery, 1 } },
+		{ { meter, 0 }, { capacitor, 0 } }, { { meter, 1 }, { capacitor, 1 } } });
+
+	const Life life = Simulate(circuit);
+	CHECK(life.Of(meter).display == "ERRORE");
+	CHECK(Mentions(life, ("il condensatore C" + std::to_string(capacitor)).c_str()));
 }

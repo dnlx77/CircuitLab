@@ -20,6 +20,7 @@
 //   - voltageSource: generatore DC (0 V)
 //   - ground:        nessun valore
 //   - capacitor:     1 µF
+//   - electrolytic:  100 µF
 //   - inductor:      1 mH
 //   - switch:        chiuso
 //   - diode:         Is = 1e-14 A, n = 1 (silicio generico)
@@ -38,6 +39,7 @@ std::unique_ptr<CircuitLab::Component> CircuitLab::MakeComponent(ComponentType t
 	case ComponentType::voltageGenerator:	return std::make_unique<VoltageGenerator>(WaveForm::Create(WaveFormType::dcWaveForm));
 	case ComponentType::ground:				return std::make_unique<Ground>();
 	case ComponentType::capacitor:			return std::make_unique<Capacitor>(0.000001);
+	case ComponentType::electrolytic:		return std::make_unique<Capacitor>(0.0001, ComponentType::electrolytic);
 	case ComponentType::inductor:			return std::make_unique<Inductor>(0.001);
 	case ComponentType::switchComponent:	return std::make_unique<Switch>(true);
 	case ComponentType::diode:				return std::make_unique<Diode>();

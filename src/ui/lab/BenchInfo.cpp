@@ -90,6 +90,28 @@ namespace {
 		const bool flowing = Flows(part, power);
 		switch (part.type)
 		{
+		case ComponentType::diode:
+		{
+			if (life.overload)
+				return { "Troppa corrente!" };
+			if (flowing)
+				return { "La corrente passa" };
+			const auto voltage = VoltageOf(part, power);
+			if (voltage && *voltage < -REVERSE_VOLTAGE)
+				return { "La corrente non passa:", "il diodo \xC3\xA8 un senso unico" };
+			return { "Non passa corrente" };
+		}
+		case ComponentType::capacitor:
+		case ComponentType::electrolytic:
+			if (life.reversed)
+				return { "\xC3\x88 montato al contrario:", "il + va verso il + della pila" };
+			switch (life.charge)
+			{
+			case CircuitLab::Lab::Charge::charging:    return { "Si sta caricando" };
+			case CircuitLab::Lab::Charge::discharging: return { "Si sta scaricando" };
+			case CircuitLab::Lab::Charge::charged:     return { "Carico: tiene da parte l'energia" };
+			default:                                   return { "Scarico" };
+			}
 		case ComponentType::led:
 		case ComponentType::lamp:
 		{
@@ -146,12 +168,24 @@ namespace {
 		if (voltage)
 			lines.push_back("Tensione: " + MeterText(std::abs(*voltage), "V"));
 		lines.push_back("Corrente: " + MeterText(current * 1000.0, "mA"));
+		if (part.type == ComponentType::capacitor || part.type == ComponentType::electrolytic)
+		{
+			// Un condensatore non consuma potenza: conta l'energia che ha messo da parte
+			if (voltage)
+			{
+				const double joule = 0.5 * Value(part, ComponentValue::capacitance, 0.0) * *voltage * *voltage;
+				lines.push_back("Energia: " + (joule < 1e-3 ? MeterText(joule * 1e6, "\xC2\xB5J") : MeterText(joule * 1e3, "mJ")));
+			}
+			if (life.reversed)
+				lines.push_back("Montato al contrario!");
+			return lines;
+		}
 		if (voltage)
 			lines.push_back(std::string(part.type == ComponentType::battery ? "Potenza erogata: " : "Potenza: ") +
 				WattText(std::abs(*voltage) * current));
 		if (life.overload)
 			lines.push_back(part.type == ComponentType::battery ? "Cortocircuito!" : "Troppa corrente!");
-		if (part.type == ComponentType::led && voltage && *voltage < -REVERSE_VOLTAGE)
+		if ((part.type == ComponentType::led || part.type == ComponentType::diode) && voltage && *voltage < -REVERSE_VOLTAGE)
 			lines.push_back("Polarizzato al contrario");
 		return lines;
 	}
@@ -166,6 +200,8 @@ const char *CircuitLab::Lab::ChoiceTitle(ComponentType type)
 	case ComponentType::lamp:       return "Lampadina";
 	case ComponentType::led:        return "Colore";
 	case ComponentType::multimeter: return "Misura";
+	case ComponentType::capacitor:
+	case ComponentType::electrolytic: return "Valore";
 	default:                        return "";
 	}
 }
@@ -187,6 +223,11 @@ const std::vector<CircuitLab::Lab::Choice> &CircuitLab::Lab::ChoicesFor(Componen
 		{ "Verde", { { ComponentValue::ledColor, 2 } } }, { "Blu", { { ComponentValue::ledColor, 3 } } } };
 	static const std::vector<Choice> meters{ { "Tensione (V)", { { ComponentValue::meterMode, 0 } } },
 		{ "Corrente (mA)", { { ComponentValue::meterMode, 1 } } } };
+	auto farad = [](const char *label, double value) { return Choice{ label, { { ComponentValue::capacitance, value } } }; };
+	static const std::vector<Choice> capacitors{ farad("10 nF", 1e-8), farad("100 nF", 1e-7), farad("470 nF", 4.7e-7),
+		farad("1 \xC2\xB5" "F", 1e-6) };
+	static const std::vector<Choice> electrolytics{ farad("10 \xC2\xB5" "F", 1e-5), farad("100 \xC2\xB5" "F", 1e-4),
+		farad("470 \xC2\xB5" "F", 4.7e-4), farad("1000 \xC2\xB5" "F", 1e-3), farad("4700 \xC2\xB5" "F", 4.7e-3) };
 	static const std::vector<Choice> none;
 
 	switch (type)
@@ -196,6 +237,8 @@ const std::vector<CircuitLab::Lab::Choice> &CircuitLab::Lab::ChoicesFor(Componen
 	case ComponentType::lamp:       return lamps;
 	case ComponentType::led:        return leds;
 	case ComponentType::multimeter: return meters;
+	case ComponentType::capacitor:  return capacitors;
+	case ComponentType::electrolytic: return electrolytics;
 	default:                        return none;
 	}
 }
@@ -209,7 +252,7 @@ int CircuitLab::Lab::ChoiceOf(const PartState &part)
 		for (const auto &[key, value] : choices[i].values)
 		{
 			const auto it = part.values.find(key);
-			same = same && it != part.values.end() && std::abs(it->second - value) <= 1e-9 * std::max(1.0, std::abs(value));
+			same = same && it != part.values.end() && std::abs(it->second - value) <= 1e-9 * std::abs(value);
 		}
 		if (same)
 			return i;
@@ -219,6 +262,18 @@ int CircuitLab::Lab::ChoiceOf(const PartState &part)
 
 std::string CircuitLab::Lab::StateWord(const PartState &part, const PartLife &life)
 {
+	if (part.type == ComponentType::capacitor || part.type == ComponentType::electrolytic)
+	{
+		if (life.reversed)
+			return "al contrario";
+		switch (life.charge)
+		{
+		case Charge::charging:    return "si carica";
+		case Charge::discharging: return "si scarica";
+		case Charge::charged:     return "carico";
+		default:                  return {};
+		}
+	}
 	if (part.type != ComponentType::led && part.type != ComponentType::lamp)
 		return {};
 	if (life.overload)

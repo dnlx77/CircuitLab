@@ -190,3 +190,27 @@ TEST_CASE("Pezzi a tre terminali: conta la corrente di ogni morsetto, non solo d
 	const auto transformer = DescribePart(Part(ComponentType::transformer), power, PartLife{}, Level::technical);
 	CHECK(transformer == std::vector<std::string>{ "Corrente primario: 0.000 mA", "Corrente secondario: 500.0 mA" });
 }
+
+TEST_CASE("Condensatori e diodo: parole alle medie, valori pronti", "[bench-info]")
+{
+	Power power = On(0.0);
+	PartLife life;
+	life.charge = CircuitLab::Lab::Charge::charging;
+	CHECK(DescribePart(Part(ComponentType::capacitor), power, life, Level::middleSchool) ==
+		std::vector<std::string>{ "Si sta caricando" });
+	CHECK(StateWord(Part(ComponentType::electrolytic), life) == "si carica");
+	life.reversed = life.overload = true;
+	CHECK(StateWord(Part(ComponentType::electrolytic), life) == "al contrario");
+
+	power.voltage[1] = -9.0;
+	CHECK(DescribePart(Part(ComponentType::diode), power, PartLife{}, Level::middleSchool).front() == "La corrente non passa:");
+
+	// I nanofarad si distinguono tra loro
+	PartState capacitor = Part(ComponentType::capacitor);
+	capacitor.values[ComponentValue::capacitance] = 1e-7;
+	const int chosen = CircuitLab::Lab::ChoiceOf(capacitor);
+	REQUIRE(chosen >= 0);
+	CHECK(std::string(CircuitLab::Lab::ChoicesFor(ComponentType::capacitor)[chosen].label) == "100 nF");
+	capacitor.values[ComponentValue::capacitance] = 1.05e-8;
+	CHECK(CircuitLab::Lab::ChoiceOf(capacitor) == -1);
+}

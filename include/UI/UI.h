@@ -323,6 +323,9 @@ namespace CircuitLab {
 		std::unique_ptr<Lab::LabView> m_lab;
 		void CreateLabView();
 		void SetLabActive(bool active);
+		// Passo e velocità dello schema, da rimettere uscendo dal banco
+		std::optional<std::pair<int, int>> m_schemaTiming;
+		void SetBenchTiming(bool bench);
 		// I tipi che hanno impedito di andare (o restare) sul banco: finché non è vuoto, c'è l'avviso
 		std::vector<ComponentType> m_benchRefusal;
 		bool CircuitFitsBench();

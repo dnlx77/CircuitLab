@@ -16,6 +16,14 @@ namespace CircuitLab::Lab {
 	inline constexpr double METER_MAX_CURRENT = 0.4;    // A: il fusibile di un multimetro vero
 	inline constexpr double LAMP_MAX_OVERLOAD = 1.5;    // volte la potenza nominale
 
+	inline constexpr double DIODE_MAX_CURRENT = 1.0;     // A: quello di un diodo 1N4007
+	inline constexpr double REVERSE_LIMIT = 1.0;         // V: al contrario un elettrolitico non regge di più
+	inline constexpr double CHARGING_CURRENT = 1e-5;     // A: sotto, il condensatore ha finito di caricarsi
+	inline constexpr double CHARGED_VOLTAGE = 0.05;      // V: sotto, è scarico
+
+	// Lo stato di un condensatore
+	enum class Charge { empty, charging, charged, discharging };
+
 	// L'alimentazione del banco come la vede la vista
 	struct Power {
 		bool on = false;
@@ -29,6 +37,8 @@ namespace CircuitLab::Lab {
 		float brightness = 0.0f;  // LED e lampadine, da 0 (spento) a 1
 		bool overload = false;    // il pezzo (o la pila in cortocircuito) sta soffrendo
 		std::string display;      // multimetro: il testo sullo schermo, vuoto se spento
+		Charge charge = Charge::empty; // condensatori
+		bool reversed = false;         // elettrolitico montato al contrario
 	};
 
 	struct Life {

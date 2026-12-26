@@ -163,6 +163,9 @@ namespace {
 		case CircuitLab::ComponentType::resistor:   return "la resistenza " + Name(part);
 		case CircuitLab::ComponentType::led:        return "il LED " + Name(part);
 		case CircuitLab::ComponentType::lamp:       return "la lampadina " + Name(part);
+		case CircuitLab::ComponentType::diode:      return "il diodo " + Name(part);
+		case CircuitLab::ComponentType::capacitor:
+		case CircuitLab::ComponentType::electrolytic: return "il condensatore " + Name(part);
 		default:                                    return "il multimetro " + Name(part);
 		}
 	}
@@ -274,6 +277,36 @@ CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, con
 				state.overload = true;
 				blamed = std::max(blamed, std::abs(current));
 				life.warnings.push_back("Troppa tensione per la lampadina " + Name(part) + ": una vera si brucerebbe.");
+			}
+			break;
+		}
+
+		case ComponentType::diode:
+			if (current > DIODE_MAX_CURRENT)
+			{
+				state.overload = true;
+				blamed = std::max(blamed, current);
+				const std::string amount = level == Level::technical ? " (" + CurrentText(current) + ")" : "";
+				life.warnings.push_back("Troppa corrente nel diodo " + Name(part) + amount +
+					": uno vero si brucerebbe. Metti in serie una resistenza.");
+			}
+			break;
+
+		case ComponentType::capacitor:
+		case ComponentType::electrolytic:
+		{
+			const auto found = power.voltage.find(part.id);
+			const double voltage = found != power.voltage.end() ? found->second : 0.0;
+			// Se corrente e tensione hanno lo stesso verso sta accumulando energia
+			if (std::abs(current) > CHARGING_CURRENT)
+				state.charge = current * voltage >= 0.0 ? Charge::charging : Charge::discharging;
+			else if (std::abs(voltage) > CHARGED_VOLTAGE)
+				state.charge = Charge::charged;
+			if (part.type == ComponentType::electrolytic && voltage < -REVERSE_LIMIT)
+			{
+				state.reversed = state.overload = true;
+				life.warnings.push_back("Il condensatore " + Name(part) + " \xC3\xA8 montato al contrario: un elettrolitico "
+					"vero si rovina e pu\xC3\xB2 scoppiare. Il suo + va verso il + della pila.");
 			}
 			break;
 		}

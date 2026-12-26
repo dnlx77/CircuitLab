@@ -22,7 +22,7 @@ TEST_CASE("Tabella dei tipi: ogni tipo ha una sola riga con nomi e tasti distint
 	}
 
 	// Tutti i tipi tranne "node" (che non e' un componente) sono nella tabella
-	CHECK(types.size() == static_cast<size_t>(ComponentType::multimeter) - static_cast<size_t>(ComponentType::node));
+	CHECK(types.size() == static_cast<size_t>(ComponentType::electrolytic) - static_cast<size_t>(ComponentType::node));
 	CHECK(FindComponentType(ComponentType::node) == nullptr);
 }
 

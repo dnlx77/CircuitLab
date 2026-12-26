@@ -18,7 +18,8 @@ namespace {
 	using CircuitLab::Lab::Snapshot;
 
 	constexpr float DRAWER_TITLE_HEIGHT = 30.0f;
-	constexpr float DRAWER_MAX_ITEM_HEIGHT = 92.0f;
+	constexpr float DRAWER_MAX_ITEM_HEIGHT = 104.0f;
+	constexpr int DRAWER_COLUMNS = 2;
 	constexpr float DRAG_THRESHOLD = 5.0f;  // pixel: sotto è un click, non un trascinamento
 	constexpr float ZOOM_MIN = 0.4f;
 	constexpr float ZOOM_MAX = 2.5f;
@@ -139,7 +140,8 @@ bool CircuitLab::Lab::LabView::InDrawer(sf::Vector2i pixel) const
 
 float CircuitLab::Lab::LabView::DrawerItemHeight() const
 {
-	return std::min(DRAWER_MAX_ITEM_HEIGHT, (m_canvas.size.y - DRAWER_TITLE_HEIGHT) / std::size(BENCH_PARTS));
+	const int rows = (static_cast<int>(std::size(BENCH_PARTS)) + DRAWER_COLUMNS - 1) / DRAWER_COLUMNS;
+	return std::min(DRAWER_MAX_ITEM_HEIGHT, (m_canvas.size.y - DRAWER_TITLE_HEIGHT) / rows);
 }
 
 std::optional<CircuitLab::ComponentType> CircuitLab::Lab::LabView::DrawerItemAt(sf::Vector2i pixel) const
@@ -147,8 +149,11 @@ std::optional<CircuitLab::ComponentType> CircuitLab::Lab::LabView::DrawerItemAt(
 	if (!InDrawer(pixel))
 		return std::nullopt;
 	const float y = pixel.y - m_canvas.position.y - DRAWER_TITLE_HEIGHT;
-	const int index = static_cast<int>(std::floor(y / DrawerItemHeight()));
-	if (index < 0 || index >= static_cast<int>(std::size(BENCH_PARTS)))
+	const int row = static_cast<int>(std::floor(y / DrawerItemHeight()));
+	const int column = std::min(DRAWER_COLUMNS - 1,
+		static_cast<int>((pixel.x - m_canvas.position.x) / (DRAWER_WIDTH / DRAWER_COLUMNS)));
+	const int index = row * DRAWER_COLUMNS + column;
+	if (row < 0 || index >= static_cast<int>(std::size(BENCH_PARTS)))
 		return std::nullopt;
 	return BENCH_PARTS[index];
 }
@@ -615,12 +620,14 @@ void CircuitLab::Lab::LabView::DrawDrawer(sf::RenderWindow &window) const
 		{ left + DRAWER_WIDTH / 2.0f, top + DRAWER_TITLE_HEIGHT / 2.0f }, 14, sf::Color::White);
 
 	const float height = DrawerItemHeight();
+	const float width = DRAWER_WIDTH / DRAWER_COLUMNS;
 	for (size_t i = 0; i < std::size(BENCH_PARTS); i++)
 	{
 		const ComponentType type = BENCH_PARTS[i];
-		const sf::Vector2f center(left + DRAWER_WIDTH / 2.0f, top + DRAWER_TITLE_HEIGHT + height * (i + 0.5f));
+		const sf::Vector2f center(left + width * (static_cast<float>(i % DRAWER_COLUMNS) + 0.5f),
+			top + DRAWER_TITLE_HEIGHT + height * (static_cast<float>(i / DRAWER_COLUMNS) + 0.5f));
 		const bool hovered = DrawerItemAt(m_mousePixel) == type && m_action.gesture == Gesture::none;
-		DrawRoundedBox(window, center, { DRAWER_WIDTH - 14.0f, height - 6.0f }, 7.0f,
+		DrawRoundedBox(window, center, { width - 6.0f, height - 6.0f }, 7.0f,
 			hovered ? sf::Color(152, 118, 86) : sf::Color(124, 94, 68));
 
 		// Il pezzo in piccolo, sopra al suo nome
@@ -629,13 +636,14 @@ void CircuitLab::Lab::LabView::DrawDrawer(sf::RenderWindow &window) const
 		sample.values = { { ComponentValue::voltage, 9.0 }, { ComponentValue::resistance, 1000.0 } };
 		sample.switchClosed = false;
 		const Vec2 size = ShapeOf(type).size;
-		const float scale = std::min((height - 30.0f) / (size.y + 8.0f), (DRAWER_WIDTH - 40.0f) / (size.x + 8.0f));
+		const float scale = std::min((height - 30.0f) / (size.y + 8.0f), (width - 14.0f) / (size.x + 8.0f));
 		sf::RenderStates states;
 		states.transform.translate({ center.x, center.y - 9.0f });
 		states.transform.scale({ scale, scale });
 		DrawPart(window, m_font, sample, states);
 
-		DrawLabel(window, m_font, PartName(type), { center.x, center.y + height / 2.0f - 13.0f }, 12, sf::Color::White);
+		const std::string name = type == ComponentType::electrolytic ? "Elettrolitico" : PartName(type);
+		DrawLabel(window, m_font, name, { center.x, center.y + height / 2.0f - 13.0f }, 11, sf::Color::White);
 	}
 }
 
@@ -690,7 +698,7 @@ void CircuitLab::Lab::LabView::Draw(sf::RenderWindow &window)
 	}
 }
 
-// Alle medie lo stato di LED e lampadine si legge anche a parole, sopra al pezzo
+// Alle medie lo stato di LED, lampadine e condensatori si legge anche a parole, sopra al pezzo
 void CircuitLab::Lab::LabView::DrawBadge(sf::RenderWindow &window, const PartState &part, const PartLife &life) const
 {
 	const std::string word = StateWord(part, life);
@@ -787,11 +795,11 @@ void CircuitLab::Lab::LabView::DrawGui()
 		ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing;
 	if (ImGui::Begin(title.c_str(), &open, flags))
 	{
-		// I pezzi senza scelte pronte (arrivati dallo schema) si modificano come sempre
-		if (m_level == Level::middleSchool && !ChoicesFor(part->type).empty())
-			DrawChoices(*part);
-		else
+		// Alle medie niente numeri: si sceglie tra i pezzi pronti, se ce n'è più d'uno
+		if (m_level != Level::middleSchool)
 			m_host.drawValueFields(part->id);
+		else if (!ChoicesFor(part->type).empty())
+			DrawChoices(*part);
 
 		const Power power = m_host.power();
 		const Life life = ComputeLife(snapshot, power, m_level);

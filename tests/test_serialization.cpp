@@ -213,7 +213,7 @@ TEST_CASE("Salvataggio: ogni tipo di componente ha un nome nel file e lo ritrova
 		ComponentType::capacitor, ComponentType::inductor, ComponentType::switchComponent,
 		ComponentType::diode, ComponentType::transformer, ComponentType::changeoverSwitch,
 		ComponentType::transistor, ComponentType::transistorPnp, ComponentType::mosfetN, ComponentType::mosfetP,
-		ComponentType::battery, ComponentType::led, ComponentType::lamp, ComponentType::multimeter,
+		ComponentType::battery, ComponentType::led, ComponentType::lamp, ComponentType::multimeter, ComponentType::electrolytic,
 	};
 	std::map<std::string, ComponentType> names;
 	for (ComponentType type : types)

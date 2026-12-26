@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -59,6 +60,10 @@ namespace CircuitLab::Lab {
 	// Codice a colori di una resistenza a quattro bande: le due cifre (0-9) e l'esponente del
 	// moltiplicatore (-2 = argento, -1 = oro). La quarta banda (tolleranza) è sempre oro.
 	std::array<int, 3> ResistorBands(double ohm);
+
+	// Il codice stampato sui condensatori ceramici: due cifre e gli zeri, in picofarad
+	// (100 nF = "104"); sotto i 100 pF il numero stesso
+	std::string CapacitorCode(double farad);
 
 	// Raggruppa i morsetti uniti da cavetti, anche indirettamente. Solo gruppi di almeno due.
 	std::vector<std::vector<TerminalRef>> ConnectedGroups(const std::vector<std::pair<TerminalRef, TerminalRef>> &cables);

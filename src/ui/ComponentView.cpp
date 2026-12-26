@@ -15,6 +15,8 @@ const std::map<CircuitLab::ComponentType, CircuitLab::ComponentDesign> CircuitLa
 	{ CircuitLab::ComponentType::voltageGenerator,  { 20, 40, 4, { {0, -20}, {0, 20} }, 0 } },
 	{ CircuitLab::ComponentType::ground,         { 20, 20, 4, { {0, -20} }, -1 } },
 	{ CircuitLab::ComponentType::capacitor,      { 20, 40, 4, { {0, -20}, {0, 20} }, -1 } },
+	// Il terminale 0 è il +
+	{ CircuitLab::ComponentType::electrolytic,   { 24, 40, 4, { {0, -20}, {0, 20} }, 0 } },
 	{ CircuitLab::ComponentType::inductor,       { 20, 40, 4, { {0, -20}, {0, 20} }, -1 } },
 	{ CircuitLab::ComponentType::switchComponent, { 20, 40, 4, { {0, -20}, {0, 20} }, -1 } },
 	{ CircuitLab::ComponentType::diode,          { 20, 40, 4, { {0, -20}, {0, 20} }, -1 } },
@@ -151,6 +153,17 @@ void CircuitLab::ComponentView::DrawSymbol(sf::RenderTarget &target, sf::Color c
 		draw({ {-10,-4}, {10,-4} }, sf::PrimitiveType::Lines);
 		draw({ {-10,4}, {10,4} }, sf::PrimitiveType::Lines);
 		draw({ {0,4}, {0,20} }, sf::PrimitiveType::Lines);
+		break;
+
+	case ComponentType::electrolytic:
+		// La piastra positiva è un rettangolo vuoto, la negativa è piena; accanto al + il suo segno
+		draw({ {0,-20}, {0,-7} }, sf::PrimitiveType::Lines);
+		draw({ {-10,-7}, {10,-7}, {10,-2}, {-10,-2}, {-10,-7} }, sf::PrimitiveType::LineStrip);
+		for (const float y : { 3.0f, 4.0f, 5.0f })
+			draw({ {-10,y}, {10,y} }, sf::PrimitiveType::Lines);
+		draw({ {0,5}, {0,20} }, sf::PrimitiveType::Lines);
+		draw({ {5,-14}, {13,-14} }, sf::PrimitiveType::Lines);
+		draw({ {9,-18}, {9,-10} }, sf::PrimitiveType::Lines);
 		break;
 
 	case ComponentType::ground:

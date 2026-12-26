@@ -26,6 +26,7 @@ namespace CircuitLab {
 		led,           // Diodo luminoso: diodo con soglia secondo il colore
 		lamp,          // Lampadina: resistenza definita da tensione e potenza nominali
 		multimeter,    // Strumento di misura: voltmetro o amperometro
+		electrolytic,  // Condensatore elettrolitico: stesso modello del condensatore, ma ha un + e un -
 	};
 
 	// Tutto ciò che si sa di un tipo di componente fuori dal componente stesso, in un solo posto:
@@ -45,6 +46,7 @@ namespace CircuitLab {
 	inline constexpr ComponentTypeInfo COMPONENT_TYPES[] = {
 		{ ComponentType::resistor,         "R", "Resistor",         "Resistor",          "Passivi",        "Resistore (R)",       'R', false },
 		{ ComponentType::capacitor,        "C", "Capacitor",        "Capacitor",         "Passivi",        "Condensatore (C)",    'C', false },
+		{ ComponentType::electrolytic,     "C", "ElectrolyticCapacitor", "Electrolytic capacitor", "Passivi", "Condensatore elettrolitico (A)", 'A', false },
 		{ ComponentType::inductor,         "L", "Inductor",         "Inductor",          "Passivi",        "Induttore (L)",       'L', false },
 		{ ComponentType::lamp,             "H", "Lamp",             "Lamp",              "Passivi",        "Lampadina (H)",       'H', false },
 		{ ComponentType::voltageGenerator, "V", "VoltageGenerator", "Voltage source",    "Sorgenti",       "Generatore (V)",      'V', false },

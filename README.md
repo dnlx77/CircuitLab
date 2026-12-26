@@ -11,7 +11,7 @@ correnti nei rami.
 - Simulazione nel tempo basata sulla Modified Nodal Analysis (MNA), con modelli companion per i
   componenti dinamici e Newton-Raphson per quelli non lineari
 - Componenti supportati: resistore, generatore di tensione (continua, sinusoidale, onda quadra),
-  condensatore, induttore, interruttore, deviatore, diodo, transistor bipolare NPN e PNP,
+  condensatore (anche elettrolitico, polarizzato), induttore, interruttore, deviatore, diodo, transistor bipolare NPN e PNP,
   MOSFET ad arricchimento a canale N e P, trasformatore, massa
 - Componenti da laboratorio: batteria (con resistenza interna), LED di quattro colori, lampadina
   (definita da tensione e potenza nominali) e multimetro, voltmetro o amperometro, con la lettura
@@ -141,7 +141,7 @@ Sul canvas:
 
 | Input | Azione |
 |---|---|
-| `R`, `C`, `L`, `V`, `G`, `S`, `Y`, `D`, `J`, `K`, `M`, `P`, `T` + click sinistro | Posa subito il componente (resistore, condensatore, induttore, generatore, massa, interruttore, deviatore, diodo, transistor NPN/PNP, MOSFET a canale N/P, trasformatore) |
+| `R`, `C`, `A`, `L`, `V`, `G`, `S`, `Y`, `D`, `J`, `K`, `M`, `P`, `T` + click sinistro | Posa subito il componente (resistore, condensatore, condensatore elettrolitico, induttore, generatore, massa, interruttore, deviatore, diodo, transistor NPN/PNP, MOSFET a canale N/P, trasformatore) |
 | `B`, `E`, `H`, `U` + click sinistro | Posa subito batteria, LED, lampadina, multimetro |
 | `N` + click sinistro | Posa un nodo libero |
 | Click sinistro su un terminale | Seleziona il terminale |
@@ -167,15 +167,20 @@ I pulsanti **Schema** e **Laboratorio** nella barra degli strumenti cambiano vis
 
 Con **Accendi** il banco prende vita: LED e lampadine si illuminano in base alla corrente e alla
 potenza, il multimetro mostra la lettura (in V o in mA secondo il selettore) e un avviso a parole
-segnala cortocircuiti, troppa corrente in un LED o nel multimetro e lampadine sovralimentate. In mA il multimetro va in serie: se sta in parallelo a un pezzo lo schermo dice ERRORE e l'avviso spiega come collegarlo.
+segnala cortocircuiti, troppa corrente in un LED, in un diodo o nel multimetro, lampadine sovralimentate ed elettrolitici montati al contrario. In mA il multimetro va in serie: se sta in parallelo a un pezzo lo schermo dice ERRORE e l'avviso spiega come collegarlo.
+
+Nel cassetto ci sono batteria, interruttore, resistenza, lampadina, LED, diodo, condensatore ceramico
+(con il codice stampato: `104` = 100 nF), condensatore elettrolitico (con la striscia del polo negativo)
+e multimetro. Un condensatore tiene la carica anche staccato, come quello vero. Sul banco il tempo
+scorre sempre in scala reale: passo e velocità scelti nello schema tornano quando si esce.
 
 Sulla barra del banco si sceglie il **Livello**:
 
 | | Medie | Istituto tecnico |
 |---|---|---|
-| Valori dei pezzi | Si scelgono tra pezzi pronti (resistenze, pile, lampadine) | Si scrivono liberamente |
+| Valori dei pezzi | Si scelgono tra pezzi pronti (resistenze, pile, lampadine, condensatori) | Si scrivono liberamente |
 | Finestra del pezzo | Parole semplici ("acceso", "la corrente si ferma") | Tensione, corrente, potenza, colori della resistenza |
-| Sul banco | La parola "acceso", "poca luce" o "troppa corrente" sopra a LED e lampadine | Solo il disegno |
+| Sul banco | La parola "acceso", "poca luce" o "troppa corrente" sopra a LED e lampadine; "si carica", "carico" o "si scarica" sopra ai condensatori | Solo il disegno |
 
 **Montaggi pronti** apre sul banco un circuito da provare, con la sua spiegazione: la prima lampadina,
 un LED con la sua resistenza, due lampadine in serie, due lampadine in parallelo. Si trovano anche nel
@@ -189,7 +194,7 @@ serie in riga, rami in parallelo uno sotto l'altro), indipendentemente da dove s
 
 Al contrario, un circuito nato nello schema viene disposto sul banco da solo, in modo che i cavetti si
 incrocino il meno possibile e non passino sopra ai pezzi. Per ora il banco ha solo i pezzi del cassetto:
-se il circuito usa altri componenti (condensatori, transistor, generatori, massa...) non si passa al
+se il circuito usa altri componenti (induttori, transistor, generatori, massa...) non si passa al
 laboratorio, e un avviso dice quali mancano. Sul banco la massa non serve: nello schema il suo simbolo indica
 dove sta lo 0 V, al polo negativo della pila; non è un componente, e sparisce se si mette una massa vera.
 

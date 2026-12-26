@@ -49,6 +49,16 @@ namespace {
 
 	const char *const OHM = "\xCE\xA9";
 
+	// Sui condensatori si legge "1000 \xC2\xB5F", non "1 mF"
+	std::string FaradText(double farad)
+	{
+		if (farad < 1e-3 || farad >= 0.1)
+			return Quantity(farad, "F");
+		char buffer[48];
+		std::snprintf(buffer, sizeof(buffer), "%.0f \xC2\xB5" "F", farad * 1e6);
+		return buffer;
+	}
+
 	void Circle(sf::RenderTarget &target, const sf::RenderStates &states, sf::Vector2f center, float radius,
 		sf::Color fill, sf::Color outline = sf::Color::Transparent, float thickness = 0.0f)
 	{
@@ -111,6 +121,45 @@ namespace {
 			{ 1.0f, multiplier }, { 22.0f, gold } };
 		for (const auto &[x, color] : stripes)
 			CircuitLab::Lab::DrawRoundedBox(target, { x, 0.0f }, { 7.0f, 28.0f }, 0.5f, color, states);
+	}
+
+	// Corpo nero con la fascetta chiara dalla parte del catodo: la corrente va verso la fascetta
+	void DrawDiode(sf::RenderTarget &target, const sf::Font &font, const sf::RenderStates &states)
+	{
+		Segment(target, states, { -60.0f, 0.0f }, { 60.0f, 0.0f }, 4.0f, METAL);
+		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, 0.0f }, { 66.0f, 28.0f }, 7.0f, sf::Color(34, 34, 38), states,
+			sf::Color(92, 92, 98), 1.0f);
+		CircuitLab::Lab::DrawRoundedBox(target, { 20.0f, 0.0f }, { 9.0f, 28.0f }, 0.5f, sf::Color(205, 208, 214), states);
+		CircuitLab::Lab::DrawLabel(target, font, "1N4007", { -8.0f, 0.0f }, 10, sf::Color(175, 175, 182), states);
+	}
+
+	// Ceramico: un dischetto con il suo codice, si può girare come si vuole
+	void DrawCapacitor(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states)
+	{
+		Segment(target, states, { -10.0f, 4.0f }, { -18.0f, 34.0f }, 4.0f, METAL);
+		Segment(target, states, { 10.0f, 4.0f }, { 18.0f, 34.0f }, 4.0f, METAL);
+		Circle(target, states, { 0.0f, -12.0f }, 27.0f, sf::Color(218, 132, 44), sf::Color(150, 82, 22), 2.0f);
+		Circle(target, states, { -10.0f, -23.0f }, 6.0f, sf::Color(255, 255, 255, 80)); // riflesso
+		CircuitLab::Lab::DrawLabel(target, font, CircuitLab::Lab::CapacitorCode(Value(part, ComponentValue::capacitance, 100e-9)),
+			{ 0.0f, -10.0f }, 15, sf::Color(62, 30, 8), states);
+	}
+
+	// Elettrolitico: un cilindro con la striscia dei "-" dalla parte del polo negativo
+	void DrawElectrolytic(sf::RenderTarget &target, const sf::Font &font, const sf::RenderStates &states,
+		const CircuitLab::Lab::PartLife &life)
+	{
+		Segment(target, states, { -9.0f, 12.0f }, { -18.0f, 42.0f }, 4.0f, METAL);
+		Segment(target, states, { 9.0f, 12.0f }, { 18.0f, 42.0f }, 4.0f, METAL);
+		// Montato al contrario si gonfia, come fa quello vero prima di rompersi
+		if (life.reversed)
+			CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, -54.0f }, { 34.0f, 14.0f }, 7.0f, METAL, states, METAL_DARK, 1.0f);
+		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, -18.0f }, { 52.0f, 66.0f }, 8.0f, sf::Color(34, 58, 118), states,
+			sf::Color(18, 30, 70), 1.0f);
+		CircuitLab::Lab::DrawRoundedBox(target, { 15.0f, -18.0f }, { 15.0f, 66.0f }, 4.0f, sf::Color(202, 210, 224), states);
+		for (const float y : { -38.0f, -18.0f, 2.0f })
+			CircuitLab::Lab::DrawLabel(target, font, "\xE2\x88\x92", { 15.0f, y }, 16, sf::Color(34, 58, 118), states);
+		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, -49.0f }, { 48.0f, 9.0f }, 4.0f, METAL, states);
+		CircuitLab::Lab::DrawLabel(target, font, "+", { -12.0f, -18.0f }, 20, sf::Color::White, states);
 	}
 
 	// Alone di luce: opaco al centro e trasparente al bordo, sommato a quello che c'è sotto
@@ -241,7 +290,8 @@ namespace {
 	{
 		switch (part.type)
 		{
-		case ComponentType::capacitor:  return Quantity(Value(part, ComponentValue::capacitance), "F");
+		case ComponentType::capacitor:
+		case ComponentType::electrolytic: return FaradText(Value(part, ComponentValue::capacitance));
 		case ComponentType::inductor:   return Quantity(Value(part, ComponentValue::inductance), "H");
 		case ComponentType::voltageGenerator:
 			return part.waveForm == CircuitLab::WaveFormType::dcWaveForm
@@ -372,6 +422,9 @@ void CircuitLab::Lab::DrawPart(sf::RenderTarget &target, const sf::Font &font, c
 	case ComponentType::lamp:            DrawLamp(target, part, states, life); break;
 	case ComponentType::switchComponent: DrawSwitch(target, font, part, states); break;
 	case ComponentType::multimeter:      DrawMultimeter(target, font, part, states, life); break;
+	case ComponentType::diode:           DrawDiode(target, font, states); break;
+	case ComponentType::capacitor:       DrawCapacitor(target, font, part, states); break;
+	case ComponentType::electrolytic:    DrawElectrolytic(target, font, states, life); break;
 	case ComponentType::ground:          DrawGroundBlock(target, font, states); break;
 	default:                             DrawCard(target, part, states); break;
 	}
