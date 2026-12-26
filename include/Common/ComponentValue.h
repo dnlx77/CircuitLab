@@ -16,6 +16,11 @@ namespace CircuitLab {
 		couplingCoefficient, // k del trasformatore (0..1, adimensionale)
 		forwardCurrentGain,  // BF (hFE) del transistor, adimensionale
 		thresholdVoltage,    // Vth del MOSFET (Volt, positiva anche per il canale P)
-		transconductance     // K del MOSFET (A/V^2)
+		transconductance,    // K del MOSFET (A/V^2)
+		internalResistance,  // Resistenza interna della batteria (Ohm)
+		ledColor,            // Colore del LED (indice di LedColor)
+		nominalVoltage,      // Tensione nominale della lampadina (V)
+		nominalPower,        // Potenza nominale della lampadina (W)
+		meterMode            // Cosa misura il multimetro (indice di MeterMode)
 	};
 }

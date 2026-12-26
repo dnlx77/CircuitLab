@@ -439,6 +439,7 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 				state.waveForm = comp->GetWaveFormType();
 			if (wantSwitchState)
 				state.switchClosed = comp->IsSwitchClosed();
+			state.variant = comp->GetVariant();
 			return state;
 		});
 

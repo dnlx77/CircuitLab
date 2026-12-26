@@ -32,6 +32,15 @@ namespace CircuitLab {
 
 		// Costanti, limitatore di tensione (pnjlim) e test di convergenza: vedi Junction.h
 
+	protected:
+		// Per i componenti che sono diodi con un altro nome (LED)
+		Diode(double saturationCurrent, double emissionCoefficient, ComponentType type);
+		void SetParameters(double saturationCurrent, double emissionCoefficient)
+		{
+			m_saturationCurrent = saturationCurrent;
+			m_emissionCoefficient = emissionCoefficient;
+		}
+
 	public:
 		Diode(double saturationCurrent = 1e-14, double emissionCoefficient = 1.0);
 

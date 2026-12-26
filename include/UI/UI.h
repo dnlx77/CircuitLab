@@ -59,6 +59,7 @@ namespace CircuitLab {
 			std::vector<int> terminalIds;
 			WaveFormType waveForm = WaveFormType::none;
 			bool switchClosed = true;
+			int variant = 0; // vedi Component::GetVariant
 		};
 		using fnGetComponentDrawState = std::function<ComponentDrawState(int compId, bool wantWaveForm, bool wantSwitchState)>;
 		using fnSetWaveFormType = std::function<void(int, WaveFormType)>;

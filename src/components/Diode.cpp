@@ -6,7 +6,11 @@
 #include "Common/ComponentType.h"
 
 CircuitLab::Diode::Diode(double saturationCurrent, double emissionCoefficient) :
-	Component(2, ComponentType::diode),
+	Diode(saturationCurrent, emissionCoefficient, ComponentType::diode)
+{}
+
+CircuitLab::Diode::Diode(double saturationCurrent, double emissionCoefficient, ComponentType type) :
+	Component(2, type),
 	m_saturationCurrent(saturationCurrent),
 	m_emissionCoefficient(emissionCoefficient),
 	m_lastVd(0.0),

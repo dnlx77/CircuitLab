@@ -72,7 +72,8 @@ namespace CircuitLab {
 		// applicano. target è sf::RenderTarget (non sf::RenderWindow) apposta: sia il
 		// canvas sia un sf::RenderTexture (usato per le icone della palette, vedi
 		// UI::BuildPaletteIcons) derivano da RenderTarget.
-		void DrawSymbol(sf::RenderTarget &target, sf::Color color, WaveFormType waveForm, bool switchClosed) const;
+		// variant è Component::GetVariant (colore del LED, funzione del multimetro).
+		void DrawSymbol(sf::RenderTarget &target, sf::Color color, WaveFormType waveForm, bool switchClosed, int variant = 0) const;
 
 		void SetPosition(const Vec2 &position) { m_position = position; }
 		void SetRotation(float rotation) { m_rotation = rotation; }

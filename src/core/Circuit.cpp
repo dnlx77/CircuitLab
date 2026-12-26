@@ -567,7 +567,7 @@ void CircuitLab::Circuit::StampBenchReferences()
 	// Come riferimento si preferisce il polo negativo di un generatore
 	std::vector<int> reference(ground + 1, -1);
 	for (const auto &comp : m_components)
-		if (comp->GetType() == ComponentType::voltageGenerator)
+		if (comp->GetType() == ComponentType::voltageGenerator || comp->GetType() == ComponentType::battery)
 		{
 			const int negative = indexOf(comp->GetTerminals()[1]);
 			if (reference[root(negative)] == -1)

@@ -22,7 +22,7 @@ TEST_CASE("Tabella dei tipi: ogni tipo ha una sola riga con nomi e tasti distint
 	}
 
 	// Tutti i tipi tranne "node" (che non e' un componente) sono nella tabella
-	CHECK(types.size() == static_cast<size_t>(ComponentType::mosfetP) - static_cast<size_t>(ComponentType::node));
+	CHECK(types.size() == static_cast<size_t>(ComponentType::multimeter) - static_cast<size_t>(ComponentType::node));
 	CHECK(FindComponentType(ComponentType::node) == nullptr);
 }
 
@@ -42,6 +42,10 @@ TEST_CASE("Tabella dei tipi: i nomi nel file non cambiano", "[types]")
 	CHECK(nlohmann::json(ComponentType::transistorPnp) == "TransistorPnp");
 	CHECK(nlohmann::json(ComponentType::mosfetN) == "MosfetN");
 	CHECK(nlohmann::json(ComponentType::mosfetP) == "MosfetP");
+	CHECK(nlohmann::json(ComponentType::battery) == "Battery");
+	CHECK(nlohmann::json(ComponentType::led) == "Led");
+	CHECK(nlohmann::json(ComponentType::lamp) == "Lamp");
+	CHECK(nlohmann::json(ComponentType::multimeter) == "Multimeter");
 }
 
 TEST_CASE("Tabella dei tipi: andata e ritorno nel JSON", "[types]")

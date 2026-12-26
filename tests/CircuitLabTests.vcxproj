@@ -99,6 +99,7 @@
     <ClCompile Include="test_serialization.cpp" />
     <ClCompile Include="test_transistor.cpp" />
     <ClCompile Include="test_mosfet.cpp" />
+    <ClCompile Include="test_lab_components.cpp" />
     <ClCompile Include="test_wire_graph.cpp" />
     <!-- WireGraph (topologia dei fili della UI) usa solo Vec2 del nucleo: niente SFML -->
     <ClCompile Include="..\src\ui\WireGraph.cpp" />

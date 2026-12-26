@@ -5,7 +5,11 @@
 
 #include "catch_amalgamated.hpp"
 #include "TestSupport.h"
+#include "Components/Battery.h"
 #include "Components/ChangeoverSwitch.h"
+#include "Components/Lamp.h"
+#include "Components/Led.h"
+#include "Components/Multimeter.h"
 #include "Components/DCWaveForm.h"
 #include "Components/SineWaveForm.h"
 #include "Components/SquareWaveForm.h"
@@ -119,6 +123,30 @@ TEST_CASE("Salvataggio: i valori dei componenti sopravvivono a Save e Load", "[s
 		ChangeEveryValue(a);
 		CheckRoundTrip(a, b);
 	}
+	SECTION("batteria")
+	{
+		Battery a(9.0, 1.0), b(1.0, 2.0);
+		ChangeEveryValue(a);
+		CheckRoundTrip(a, b);
+	}
+	SECTION("lampadina")
+	{
+		Lamp a(9.0, 1.0), b(1.0, 2.0);
+		ChangeEveryValue(a);
+		CheckRoundTrip(a, b);
+	}
+	SECTION("LED")
+	{
+		Led a(LedColor::blue), b(LedColor::red);
+		CheckRoundTrip(a, b);
+		CHECK(b.GetColor() == LedColor::blue);
+	}
+	SECTION("multimetro")
+	{
+		Multimeter a(MeterMode::ammeter), b(MeterMode::voltmeter);
+		CheckRoundTrip(a, b);
+		CHECK(b.GetMode() == MeterMode::ammeter);
+	}
 	SECTION("massa")
 	{
 		Ground a, b;
@@ -180,6 +208,7 @@ TEST_CASE("Salvataggio: ogni tipo di componente ha un nome nel file e lo ritrova
 		ComponentType::capacitor, ComponentType::inductor, ComponentType::switchComponent,
 		ComponentType::diode, ComponentType::transformer, ComponentType::changeoverSwitch,
 		ComponentType::transistor, ComponentType::transistorPnp, ComponentType::mosfetN, ComponentType::mosfetP,
+		ComponentType::battery, ComponentType::led, ComponentType::lamp, ComponentType::multimeter,
 	};
 	std::map<std::string, ComponentType> names;
 	for (ComponentType type : types)

@@ -205,6 +205,10 @@ namespace CircuitLab {
 		// Solo lo Switch lo sovrascrive; il default true è irrilevante per gli altri tipi.
 		virtual bool IsSwitchClosed() const { return true; }
 
+		// Variante che cambia il disegno del componente: il colore del LED, la funzione del
+		// multimetro. 0 per gli altri.
+		virtual int GetVariant() const { return 0; }
+
 		// Solo i componenti con forma d'onda (es. VoltageGenerator) sovrascrivono questi;
 		// gli altri restituiscono WaveFormType::none / non fanno nulla.
 		virtual WaveFormType GetWaveFormType() const { return WaveFormType::none; }

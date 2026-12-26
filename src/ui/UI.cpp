@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "UI/UI.h"
+#include "Components/Multimeter.h"
 #include "UI/FileDialog.h"
 #include <filesystem>
 #include "Core/Vector2.h"
@@ -94,6 +95,9 @@ namespace {
 		case CircuitLab::ComponentValue::primaryInductance:   return "H";
 		case CircuitLab::ComponentValue::secondaryInductance: return "H";
 		case CircuitLab::ComponentValue::thresholdVoltage:  return "V";
+		case CircuitLab::ComponentValue::internalResistance: return "Ohm";
+		case CircuitLab::ComponentValue::nominalVoltage:    return "V";
+		case CircuitLab::ComponentValue::nominalPower:      return "W";
 		default:                                            return "";
 		}
 	}
@@ -1060,14 +1064,20 @@ void CircuitLab::UI::HandleEvents()
 	}
 }
 
+// Lato in pixel delle icone del menu Componenti: più alte, il menu non sta in una finestra di 720 pixel
+static constexpr unsigned int PALETTE_ICON_SIZE = 24;
+
 void CircuitLab::UI::BuildPaletteIcons()
 {
-	constexpr unsigned int ICON_TEXTURE_SIZE = 64;
-	// Vista di 64x64 unità mondo centrata sull'origine: margine sufficiente
-	// attorno a ogni simbolo, che si estende al più a +-26 unità (gli
-	// avvolgimenti del trasformatore, i più larghi di tutti quelli disegnati
-	// da ComponentView::DrawSymbol).
-	const sf::View iconView(sf::Vector2f{ 0.0f, 0.0f }, sf::Vector2f{ 64.0f, 64.0f });
+	// Vista di 52x52 unità mondo centrata sull'origine: ogni simbolo si estende al più a
+	// +-26 unità (gli avvolgimenti del trasformatore, i più larghi di tutti quelli
+	// disegnati da ComponentView::DrawSymbol).
+	const sf::View iconView(sf::Vector2f{ 0.0f, 0.0f }, sf::Vector2f{ 52.0f, 52.0f });
+
+	// La texture è grande quanto l'icona mostrata: disegnata più grande e poi ridotta,
+	// le linee da un pixel si perderebbero. L'antialiasing salva i contorni dei cerchi.
+	sf::ContextSettings settings;
+	settings.antiAliasingLevel = 4;
 
 	for (const auto &category : ComponentPalette())
 		for (const auto &entry : category.entries)
@@ -1075,7 +1085,7 @@ void CircuitLab::UI::BuildPaletteIcons()
 			if (m_paletteIcons.contains(entry.type))
 				continue;
 
-			auto [it, inserted] = m_paletteIcons.try_emplace(entry.type, sf::Vector2u{ ICON_TEXTURE_SIZE, ICON_TEXTURE_SIZE });
+			auto [it, inserted] = m_paletteIcons.try_emplace(entry.type, sf::Vector2u{ PALETTE_ICON_SIZE, PALETTE_ICON_SIZE }, settings);
 			sf::RenderTexture &icon = it->second;
 			icon.setView(iconView);
 			icon.clear(sf::Color::Transparent);
@@ -1173,7 +1183,7 @@ void CircuitLab::UI::DrawMainMenuBar()
 	if (ImGui::BeginMenu("Componenti"))
 	{
 		ImGui::TextDisabled("Scegli un componente, poi click sul canvas per posarlo.");
-		constexpr float ICON_SIZE = 32.0f;
+		constexpr float ICON_SIZE = static_cast<float>(PALETTE_ICON_SIZE);
 		for (const auto &category : ComponentPalette())
 		{
 			ImGui::SeparatorText(category.name);
@@ -1601,6 +1611,23 @@ void CircuitLab::UI::DrawComponentPopup()
 		for (auto &[key, value] : values)
 		{
 			std::string label(ComponentValueToString(key));
+
+			// Colore del LED e funzione del multimetro sono scelte, non numeri
+			if (key == ComponentValue::ledColor || key == ComponentValue::meterMode)
+			{
+				static const char *const colors[] = { "Rosso", "Giallo", "Verde", "Blu" };
+				static const char *const modes[] = { "Tensione (V)", "Corrente (A)" };
+				const bool isColor = key == ComponentValue::ledColor;
+				int index = static_cast<int>(value);
+				if (ImGui::Combo(label.c_str(), &index, isColor ? colors : modes,
+					static_cast<int>(isColor ? std::size(colors) : std::size(modes))))
+				{
+					PushUndo();
+					value = index;
+					m_onSetComponentValues(compId, values);
+				}
+				continue;
+			}
 			// %.6g e non %.6f: con 6 decimali fissi qualunque valore sotto 1e-6
 			// (un condensatore da 470 nF, Is = 1e-14 del diodo) si vedeva come
 			// "0.000000" pur essendo salvato correttamente nel circuito, e sembrava
@@ -1707,7 +1734,7 @@ void CircuitLab::UI::DrawComponents()
 		const WaveFormType waveForm = drawState.waveForm;
 		const bool switchClosed = drawState.switchClosed;
 
-		comp.DrawSymbol(m_window, symbolColor, waveForm, switchClosed);
+		comp.DrawSymbol(m_window, symbolColor, waveForm, switchClosed, drawState.variant);
 
 		// Disegna i terminali come cerchi blu
 		sf::CircleShape term(static_cast<float>(des.terminalRadius));
@@ -1764,6 +1791,25 @@ void CircuitLab::UI::DrawComponents()
 		float x1 = x * cosAngle - y * sinAngle;
 		float y1 = x * sinAngle + y * cosAngle;
 
+		// Accanto al nome del multimetro, la sua lettura
+		if (comp.GetComponentType() == ComponentType::multimeter &&
+			m_simulationOutput.simRes == SimulationResult::success && terminalsId.size() == 2)
+		{
+			if (drawState.variant == static_cast<int>(MeterMode::voltmeter))
+			{
+				const auto red = m_simulationOutput.nodeVoltages.find(terminalsId[0]);
+				const auto black = m_simulationOutput.nodeVoltages.find(terminalsId[1]);
+				if (red != m_simulationOutput.nodeVoltages.end() && black != m_simulationOutput.nodeVoltages.end())
+					compString += "  " + FormatEngineering(red->second - black->second, "V");
+			}
+			else
+			{
+				const auto current = m_simulationOutput.terminalCurrent.find({ comp.GetComponentLink(), 0 });
+				if (current != m_simulationOutput.terminalCurrent.end())
+					compString += "  " + FormatEngineering(current->second, "A");
+			}
+		}
+
 		label.setString(compString);
 
 		sf::FloatRect bound = label.getLocalBounds();
@@ -1778,8 +1824,11 @@ void CircuitLab::UI::DrawComponents()
 		else              originY = 0;
 
 		label.setOrigin({ originX, originY });
-		label.setPosition({ comp.GetPosition().x + x1 * TEXT_COMPONENT_OFFSET, comp.GetPosition().y + y1 * TEXT_COMPONENT_OFFSET });
+		// Lo strumento è un cerchio più largo degli altri simboli: l'etichetta sta un po' più in là
+		const float labelOffset = comp.GetComponentType() == ComponentType::multimeter ? TEXT_COMPONENT_OFFSET + 5.0f : TEXT_COMPONENT_OFFSET;
+		label.setPosition({ comp.GetPosition().x + x1 * labelOffset, comp.GetPosition().y + y1 * labelOffset });
 		m_window.draw(label);
+
 	}
 }
 
@@ -2553,6 +2602,11 @@ std::string_view CircuitLab::UI::ComponentValueToString(CircuitLab::ComponentVal
 	case ComponentValue::forwardCurrentGain: return "Forward gain (BF)";
 	case ComponentValue::thresholdVoltage: return "Threshold (Vth)";
 	case ComponentValue::transconductance: return "Transconductance (K, A/V^2)";
+	case ComponentValue::internalResistance: return "Resistenza interna";
+	case ComponentValue::ledColor: return "Colore";
+	case ComponentValue::nominalVoltage: return "Tensione nominale";
+	case ComponentValue::nominalPower: return "Potenza nominale";
+	case ComponentValue::meterMode: return "Misura";
 	default:                         return "Unknown";
 	}
 }

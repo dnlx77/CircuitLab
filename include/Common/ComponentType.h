@@ -22,6 +22,10 @@ namespace CircuitLab {
 		transistorPnp, // Transistor bipolare PNP: stessa classe e stesso modello dell'NPN, con polarità invertita
 		mosfetN,       // MOSFET ad arricchimento a canale N (non lineare, legge quadratica, 3 terminali)
 		mosfetP,       // MOSFET ad arricchimento a canale P: stessa classe del canale N, con polarità invertita
+		battery,       // Pila: tensione continua con resistenza interna
+		led,           // Diodo luminoso: diodo con soglia secondo il colore
+		lamp,          // Lampadina: resistenza definita da tensione e potenza nominali
+		multimeter,    // Strumento di misura: voltmetro o amperometro
 	};
 
 	// Tutto ciò che si sa di un tipo di componente fuori dal componente stesso, in un solo posto:
@@ -42,15 +46,19 @@ namespace CircuitLab {
 		{ ComponentType::resistor,         "R", "Resistor",         "Resistor",          "Passivi",        "Resistore (R)",       'R', false },
 		{ ComponentType::capacitor,        "C", "Capacitor",        "Capacitor",         "Passivi",        "Condensatore (C)",    'C', false },
 		{ ComponentType::inductor,         "L", "Inductor",         "Inductor",          "Passivi",        "Induttore (L)",       'L', false },
+		{ ComponentType::lamp,             "H", "Lamp",             "Lamp",              "Passivi",        "Lampadina (H)",       'H', false },
 		{ ComponentType::voltageGenerator, "V", "VoltageGenerator", "Voltage source",    "Sorgenti",       "Generatore (V)",      'V', false },
+		{ ComponentType::battery,          "B", "Battery",          "Battery",           "Sorgenti",       "Batteria (B)",        'B', false },
 		{ ComponentType::switchComponent,  "S", "Switch",           "Switch",            "Commutazione",   "Interruttore (S)",    'S', true },
 		{ ComponentType::changeoverSwitch, "Y", "ChangeoverSwitch", "Changeover switch", "Commutazione",   "Deviatore (Y)",       'Y', true },
 		{ ComponentType::diode,            "D", "Diode",            "Diode",             "Semiconduttori", "Diodo (D)",           'D', false },
+		{ ComponentType::led,              "D", "Led",              "LED",               "Semiconduttori", "LED (E)",             'E', false },
 		{ ComponentType::transistor,       "Q", "Transistor",       "Transistor",        "Semiconduttori", "Transistor NPN (J)",  'J', false },
 		{ ComponentType::transistorPnp,    "Q", "TransistorPnp",    "Transistor PNP",    "Semiconduttori", "Transistor PNP (K)",  'K', false },
 		{ ComponentType::mosfetN,          "M", "MosfetN",          "MOSFET N",          "Semiconduttori", "MOSFET canale N (M)", 'M', false },
 		{ ComponentType::mosfetP,          "M", "MosfetP",          "MOSFET P",          "Semiconduttori", "MOSFET canale P (P)", 'P', false },
 		{ ComponentType::transformer,      "T", "Transformer",      "Transformer",       "Accoppiati",     "Trasformatore (T)",   'T', false },
+		{ ComponentType::multimeter,       "P", "Multimeter",       "Multimeter",        "Strumenti",      "Multimetro (U)",      'U', false },
 		{ ComponentType::ground,           "G", "Ground",           "Ground",            "Altro",          "Massa (G)",           'G', false },
 	};
 

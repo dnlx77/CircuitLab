@@ -40,7 +40,7 @@ Ogni passo si chiude con test automatici o con una prova a schermo.
 
 1. **Nucleo** (fatto). Scollegare due terminali; modalità banco (circuiti aperti, componenti liberi, assenza di massa). Test.
    Di riflesso, anche nello schema si potrà cancellare un filo.
-2. **Componenti.** Batteria, LED, lampadina, multimetro: modello, simbolo, salvataggio, test.
+2. **Componenti** (fatto). Batteria, LED, lampadina, multimetro: modello, simbolo, salvataggio, test.
 3. **Banco.** Pulsante Schema / Laboratorio, cassetto, trascinamento dei pezzi, cavetti da attaccare e staccare.
 4. **Vita sul banco.** Accensione, LED e lampadina luminosi, letture del multimetro, avvisi a parole
    (cortocircuito, troppa corrente nel LED).

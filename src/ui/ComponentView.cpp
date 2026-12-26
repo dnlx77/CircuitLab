@@ -1,5 +1,7 @@
 #include "UI/ComponentView.h"
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <numbers>
 #include <span>
 #include <vector>
@@ -29,6 +31,11 @@ const std::map<CircuitLab::ComponentType, CircuitLab::ComponentDesign> CircuitLa
 	// 2 = source (in basso a destra) — vedi Mosfet.h
 	{ CircuitLab::ComponentType::mosfetN,        { 40, 44, 4, { {-20, 0}, {18, -20}, {18, 20} }, -1 } },
 	{ CircuitLab::ComponentType::mosfetP,        { 40, 44, 4, { {-20, 0}, {18, -20}, {18, 20} }, -1 } },
+	// Il terminale 0 è il polo positivo (pila) o il puntale rosso (multimetro)
+	{ CircuitLab::ComponentType::battery,        { 22, 40, 4, { {0, -20}, {0, 20} }, 0 } },
+	{ CircuitLab::ComponentType::led,            { 36, 40, 4, { {0, -20}, {0, 20} }, -1 } },
+	{ CircuitLab::ComponentType::lamp,           { 24, 40, 4, { {0, -20}, {0, 20} }, -1 } },
+	{ CircuitLab::ComponentType::multimeter,     { 28, 40, 4, { {0, -20}, {0, 20} }, 0 } },
 };
 
 CircuitLab::ComponentView::ComponentView(int componentLink, const Vec2 &position,
@@ -95,7 +102,7 @@ namespace {
 // (sf::RenderWindow) sia l'anteprima della palette (sf::RenderTexture, vedi
 // UI::BuildPaletteIcons) derivano da RenderTarget e possono disegnare lo
 // stesso simbolo senza duplicare questa funzione.
-void CircuitLab::ComponentView::DrawSymbol(sf::RenderTarget &target, sf::Color color, WaveFormType waveForm, bool switchClosed) const
+void CircuitLab::ComponentView::DrawSymbol(sf::RenderTarget &target, sf::Color color, WaveFormType waveForm, bool switchClosed, int variant) const
 {
 	// Trasforma le coordinate locali (definite come gli offset dei terminali:
 	// origine al centro, terminali a y=-20/+20) nella posizione e rotazione
@@ -113,6 +120,18 @@ void CircuitLab::ComponentView::DrawSymbol(sf::RenderTarget &target, sf::Color c
 	auto draw = [&](std::initializer_list<sf::Vector2f> points, sf::PrimitiveType type)
 	{
 		DrawLocalSegments(target, states, std::span<const sf::Vector2f>(points.begin(), points.size()), type, color);
+	};
+
+	// Il cerchio di generatore, lampadina e strumento (sta al centro: non serve la trasformazione)
+	auto drawCircle = [&](float radius)
+	{
+		sf::CircleShape circle(radius);
+		circle.setOrigin({ radius, radius });
+		circle.setPosition({ GetPosition().x, GetPosition().y });
+		circle.setFillColor(sf::Color::Transparent);
+		circle.setOutlineColor(color);
+		circle.setOutlineThickness(1.0f);
+		target.draw(circle);
 	};
 
 	switch (GetComponentType())
@@ -159,13 +178,7 @@ void CircuitLab::ComponentView::DrawSymbol(sf::RenderTarget &target, sf::Color c
 		draw({ {0,-20}, {0,-14} }, sf::PrimitiveType::Lines);
 		draw({ {0,14}, {0,20} }, sf::PrimitiveType::Lines);
 
-		sf::CircleShape circle(14.0f);
-		circle.setOrigin({ 14.0f, 14.0f });
-		circle.setPosition({ GetPosition().x, GetPosition().y });
-		circle.setFillColor(sf::Color::Transparent);
-		circle.setOutlineColor(color);
-		circle.setOutlineThickness(1.0f);
-		target.draw(circle);
+		drawCircle(14.0f);
 
 		if (waveForm == WaveFormType::sineWaveForm)
 		{
@@ -299,6 +312,74 @@ void CircuitLab::ComponentView::DrawSymbol(sf::RenderTarget &target, sf::Color c
 		else
 			draw({ {12,0}, {4,-4}, {4,4} }, sf::PrimitiveType::Triangles);
 		break;
+
+	case ComponentType::battery:
+		// Due elementi in serie: piastra lunga (+) e corta (-), alternate
+		draw({ {0,-20}, {0,-9} }, sf::PrimitiveType::Lines);
+		draw({ {-11,-9}, {11,-9} }, sf::PrimitiveType::Lines);
+		draw({ {-5,-4}, {5,-4} }, sf::PrimitiveType::Lines);
+		draw({ {0,-4}, {0,-1}, {0,1}, {0,4} }, sf::PrimitiveType::Lines);
+		draw({ {-11,4}, {11,4} }, sf::PrimitiveType::Lines);
+		draw({ {-5,9}, {5,9} }, sf::PrimitiveType::Lines);
+		draw({ {0,9}, {0,20} }, sf::PrimitiveType::Lines);
+		break;
+
+	case ComponentType::led:
+	{
+		// Il simbolo del diodo con due frecce verso l'esterno, del colore della luce
+		draw({ {0,-20}, {0,-8} }, sf::PrimitiveType::Lines);
+		draw({ {-8,-8}, {8,-8}, {0,8}, {-8,-8} }, sf::PrimitiveType::LineStrip);
+		draw({ {-8,8}, {8,8} }, sf::PrimitiveType::Lines);
+		draw({ {0,8}, {0,20} }, sf::PrimitiveType::Lines);
+
+		static const sf::Color LIGHT[] = { sf::Color(255, 70, 60), sf::Color(255, 215, 0),
+			sf::Color(60, 220, 90), sf::Color(70, 150, 255) };
+		const sf::Color light = LIGHT[std::clamp(variant, 0, static_cast<int>(std::size(LIGHT)) - 1)];
+		for (const float y : { -4.0f, 4.0f })
+		{
+			const sf::Vector2f arrow[] = { { 9.0f, y }, { 17.0f, y - 6.0f } };
+			DrawLocalSegments(target, states, arrow, sf::PrimitiveType::Lines, light);
+			const sf::Vector2f head[] = { { 17.0f, y - 6.0f }, { 12.5f, y - 5.5f }, { 15.5f, y - 1.5f } };
+			DrawLocalSegments(target, states, head, sf::PrimitiveType::Triangles, light);
+		}
+		break;
+	}
+
+	case ComponentType::lamp:
+		// Cerchio con una croce
+		draw({ {0,-20}, {0,-12} }, sf::PrimitiveType::Lines);
+		draw({ {0,12}, {0,20} }, sf::PrimitiveType::Lines);
+		drawCircle(12.0f);
+		draw({ {-8.5f,-8.5f}, {8.5f,8.5f} }, sf::PrimitiveType::Lines);
+		draw({ {-8.5f,8.5f}, {8.5f,-8.5f} }, sf::PrimitiveType::Lines);
+		break;
+
+	case ComponentType::multimeter:
+	{
+		// Cerchio con la lettera di ciò che misura, V o A
+		draw({ {0,-20}, {0,-14} }, sf::PrimitiveType::Lines);
+		draw({ {0,14}, {0,20} }, sf::PrimitiveType::Lines);
+		drawCircle(14.0f);
+
+		// La lettera resta diritta comunque sia ruotato il componente
+		sf::Transform upright;
+		upright.translate({ GetPosition().x, GetPosition().y });
+		sf::RenderStates letter;
+		letter.transform = upright;
+		if (variant == 0)
+		{
+			const sf::Vector2f v[] = { { -6.0f, -7.0f }, { 0.0f, 7.0f }, { 6.0f, -7.0f } };
+			DrawLocalSegments(target, letter, v, sf::PrimitiveType::LineStrip, color);
+		}
+		else
+		{
+			const sf::Vector2f a[] = { { -6.0f, 7.0f }, { 0.0f, -7.0f }, { 6.0f, 7.0f } };
+			DrawLocalSegments(target, letter, a, sf::PrimitiveType::LineStrip, color);
+			const sf::Vector2f bar[] = { { -3.5f, 2.0f }, { 3.5f, 2.0f } };
+			DrawLocalSegments(target, letter, bar, sf::PrimitiveType::Lines, color);
+		}
+		break;
+	}
 
 	default:
 		break;

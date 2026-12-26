@@ -1,10 +1,14 @@
 #include "Components/ComponentFactory.h"
+#include "Components/Battery.h"
 #include "Components/Capacitor.h"
 #include "Components/ChangeoverSwitch.h"
 #include "Components/Diode.h"
 #include "Components/Ground.h"
 #include "Components/Inductor.h"
+#include "Components/Lamp.h"
+#include "Components/Led.h"
 #include "Components/Mosfet.h"
+#include "Components/Multimeter.h"
 #include "Components/Resistor.h"
 #include "Components/Switch.h"
 #include "Components/Transformer.h"
@@ -23,6 +27,10 @@
 //   - changeoverSwitch: comune sulla via 1
 //   - transistor:    Is = 1e-14 A, BF = 100 (NPN generico; transistorPnp: stessi valori, PNP)
 //   - mosfetN:       Vth = 2 V, K = 0.1 A/V^2 (piccolo MOSFET di segnale; mosfetP: stessi valori, canale P)
+//   - battery:       9 V, resistenza interna 1 Ω
+//   - led:           rosso
+//   - lamp:          9 V, 1 W
+//   - multimeter:    voltmetro
 std::unique_ptr<CircuitLab::Component> CircuitLab::MakeComponent(ComponentType type)
 {
 	switch (type) {
@@ -39,6 +47,10 @@ std::unique_ptr<CircuitLab::Component> CircuitLab::MakeComponent(ComponentType t
 	case ComponentType::transistorPnp:		return std::make_unique<Transistor>(1e-14, 100.0, true);
 	case ComponentType::mosfetN:			return std::make_unique<Mosfet>();
 	case ComponentType::mosfetP:			return std::make_unique<Mosfet>(2.0, 0.1, true);
+	case ComponentType::battery:			return std::make_unique<Battery>();
+	case ComponentType::led:				return std::make_unique<Led>();
+	case ComponentType::lamp:				return std::make_unique<Lamp>();
+	case ComponentType::multimeter:			return std::make_unique<Multimeter>();
 	default:								return nullptr;
 	}
 }

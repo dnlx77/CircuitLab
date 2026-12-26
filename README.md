@@ -13,6 +13,9 @@ correnti nei rami.
 - Componenti supportati: resistore, generatore di tensione (continua, sinusoidale, onda quadra),
   condensatore, induttore, interruttore, deviatore, diodo, transistor bipolare NPN e PNP,
   MOSFET ad arricchimento a canale N e P, trasformatore, massa
+- Componenti da laboratorio: batteria (con resistenza interna), LED di quattro colori, lampadina
+  (definita da tensione e potenza nominali) e multimetro, voltmetro o amperometro, con la lettura
+  accanto al simbolo
 - Oscilloscopio (ImPlot) con sonde di tensione e di corrente, pallini della corrente sui fili
   e finestra dei risultati in tempo reale
 - Salvataggio e caricamento dei circuiti in JSON, annulla e ripeti
@@ -94,7 +97,8 @@ transistor NPN/PNP in tutte le regioni (confrontato con una soluzione indipenden
 equazioni di Ebers-Moll), MOSFET a canale N e P in interdizione, saturazione e triodo e
 con drain e source scambiati, convergenza di Newton su circuiti difficili (trigger di Schmitt,
 amplificatore, multivibratore astabile), punto di lavoro DC, circuiti lineari, i collegamenti
-che si tolgono e la modalità banco (circuiti incompleti e senza massa). Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
+che si tolgono e la modalità banco (circuiti incompleti e senza massa), batteria, LED,
+lampadina e multimetro. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
 
 ```bash
 msbuild CircuitLab.slnx /p:Configuration=Release /p:Platform=x64
@@ -135,6 +139,7 @@ Sul canvas:
 | Input | Azione |
 |---|---|
 | `R`, `C`, `L`, `V`, `G`, `S`, `Y`, `D`, `J`, `K`, `M`, `P`, `T` + click sinistro | Posa subito il componente (resistore, condensatore, induttore, generatore, massa, interruttore, deviatore, diodo, transistor NPN/PNP, MOSFET a canale N/P, trasformatore) |
+| `B`, `E`, `H`, `U` + click sinistro | Posa subito batteria, LED, lampadina, multimetro |
 | `N` + click sinistro | Posa un nodo libero |
 | Click sinistro su un terminale | Seleziona il terminale |
 | Click sinistro su un secondo terminale | Collega i due terminali |
