@@ -18,6 +18,11 @@ namespace CircuitLab {
 	// Conduttanza verso massa aggiunta a ogni nodo nell'analisi del punto di lavoro DC
 	inline constexpr double DC_NODE_SHUNT_CONDUCTANCE = 1e-12;
 
+	// Conduttanza con cui, in modalità banco, si fissa a 0 V un punto di ogni parte del circuito
+	// senza massa (vedi Circuit::SetBenchMode). È l'unico collegamento di quella parte verso lo
+	// zero, quindi non vi scorre corrente e il valore non influisce sui risultati.
+	inline constexpr double BENCH_REFERENCE_CONDUCTANCE = 1.0;
+
 	// Rappresenta il circuito elettrico nel suo insieme.
 	// Si occupa di gestire la collezione di componenti, costruire
 	// la matrice MNA (A) e il vettore (b), e gestire le connessioni tra terminali.
@@ -44,6 +49,7 @@ namespace CircuitLab {
 		// Analisi del punto di lavoro DC (vedi SetDcAnalysis): matrice e vettore si costruiscono
 		// con il modello a regime invece che con quello del passo di integrazione
 		bool m_dcAnalysis = false;
+		bool m_benchMode = false;      // vedi SetBenchMode
 		double m_h;        // Passo di simulazione corrente, passato a StampMatrix
 		                   // (i componenti con modello companion, es. condensatori, ne dipendono)
 
@@ -59,6 +65,16 @@ namespace CircuitLab {
 
 		// Controlla se il collegamento esiste già nella lista dei link (in entrambe le direzioni)
 		bool IsDuplicate(Link newLink) const;
+
+		// Ricalcola i nodeId di tutti i terminali a partire dalla sola lista dei link (la stessa che
+		// si salva su file). Un nodo che sopravvive conserva il suo numero: le sonde
+		// dell'oscilloscopio indicano i nodi per numero.
+		void RebuildNodes();
+
+		// Modalità banco: dà un nodo proprio ai terminali liberi e un riferimento a 0 V alle parti
+		// del circuito che non toccano la massa
+		void AssignNodesToFreeTerminals();
+		void StampBenchReferences();
 
 	public:
 		Circuit();
@@ -154,6 +170,21 @@ namespace CircuitLab {
 		// (false quando si ricostruiscono le connessioni dopo una rimozione).
 		// Restituisce false se il collegamento non è valido o è duplicato.
 		bool ConnectTerminals(int comp1Id, int termComp1, int comp2Id, int termComp2, bool addLink = true);
+
+		// Toglie il collegamento diretto tra due terminali (stacca un cavetto): restano sullo stesso
+		// nodo solo se lo sono ancora per un'altra strada. false se quel collegamento non c'è.
+		bool DisconnectTerminals(int comp1Id, int termComp1, int comp2Id, int termComp2);
+
+		// Ridefinisce chi è collegato a chi tra i terminali elencati ({componente, terminale}): quelli
+		// di uno stesso gruppo restano uniti, gruppi diversi si separano, un gruppo di uno torna
+		// libero. I gruppi devono comprendere tutti i terminali dei nodi toccati.
+		void RegroupTerminals(const std::vector<std::vector<std::pair<int, int>>> &groups);
+
+		// Modalità banco di laboratorio: il circuito si simula com'è, anche incompleto. Un terminale
+		// libero è un punto aperto (non va a massa e non ferma la simulazione) e non serve una massa:
+		// ogni parte senza ha come 0 V il polo negativo di un suo generatore, se ne ha uno.
+		void SetBenchMode(bool on);
+		bool IsBenchMode() const { return m_benchMode; }
 
 		// Ricalcola matrice e vettore MNA se il circuito è dirty
 		void ComputeMatrix();

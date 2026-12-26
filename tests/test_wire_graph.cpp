@@ -140,7 +140,6 @@ TEST_CASE("WireGraph: inserire un nodo su un filo lo spezza nel punto piu' vicin
 	CHECK(first->nodeViewId == mid);
 
 	CHECK(graph.SameGroup(nvA, nvB)); // il nodo elettrico e' sempre uno solo
-	CHECK(graph.PassThroughNodeOfEdge(edge) == mid);
 	CheckConsistent(graph);
 
 	// Fuori dal filo il punto si limita agli estremi
@@ -157,7 +156,6 @@ TEST_CASE("WireGraph: un tap non e' un tratto di bus", "[wiregraph]")
 	graph.EnsureTerminalNodeView(1, 0, { 0.f, 0.f });
 	const int tapId = graph.TapOfTerminal(1, 0)->id;
 	CHECK(graph.InsertNodeOnBusEdge(tapId, { 0.f, 0.f }) == -1);
-	CHECK(graph.PassThroughNodeOfEdge(tapId) == -1);
 	CHECK(graph.InsertNodeOnBusEdge(12345, { 0.f, 0.f }) == -1);
 }
 
@@ -297,4 +295,77 @@ TEST_CASE("WireGraph: Clear azzera anche i contatori degli id", "[wiregraph]")
 	CHECK(graph.nodeViews.empty());
 	CHECK(graph.linkViews.empty());
 	CHECK(graph.AddNodeView(-1, { 0.f, 0.f }) == 1);
+}
+
+namespace {
+	// I gruppi senza badare all'ordine, né tra loro né al loro interno
+	std::set<std::set<TerminalRef>> AsSets(const std::vector<std::vector<TerminalRef>> &groups)
+	{
+		std::set<std::set<TerminalRef>> result;
+		for (const auto &group : groups)
+			result.insert(std::set<TerminalRef>(group.begin(), group.end()));
+		return result;
+	}
+}
+
+TEST_CASE("WireGraph: cancellare il filo tra due terminali li libera entrambi", "[wiregraph]")
+{
+	WireGraph graph;
+	const int edge = Wire(graph, { 1, 0 }, { 0.f, 0.f }, { 2, 0 }, { 100.f, 0.f });
+
+	REQUIRE(graph.CanRemoveWire(edge));
+	CHECK(AsSets(graph.RemoveWire(edge)) == std::set<std::set<TerminalRef>>{ { { 1, 0 } }, { { 2, 0 } } });
+	CHECK(graph.nodeViews.empty());
+	CHECK(graph.linkViews.empty());
+}
+
+TEST_CASE("WireGraph: cancellare un ramo di una derivazione stacca solo quel terminale", "[wiregraph]")
+{
+	WireGraph graph;
+	const int edge = Wire(graph, { 1, 0 }, { 0.f, 0.f }, { 2, 0 }, { 100.f, 0.f });
+	const int junction = graph.InsertNodeOnBusEdge(edge, { 50.f, 0.f });
+	const int branch = graph.AddBusEdge(junction, graph.EnsureTerminalNodeView(3, 0, { 50.f, 50.f }));
+
+	CHECK(AsSets(graph.RemoveWire(branch)) == std::set<std::set<TerminalRef>>{ { { 1, 0 }, { 2, 0 } }, { { 3, 0 } } });
+	CHECK(graph.FindNodeView(junction) != nullptr); // il nodo resta sul filo
+	CheckConsistent(graph);
+
+	// Un pezzo del filo con un nodo in mezzo: il moncone si ritira e il filo sparisce tutto
+	CHECK(AsSets(graph.RemoveWire(edge)) == std::set<std::set<TerminalRef>>{ { { 1, 0 } }, { { 2, 0 } } });
+	CHECK(graph.nodeViews.empty());
+	CHECK(graph.linkViews.empty());
+}
+
+TEST_CASE("WireGraph: cancellare un tratto in mezzo a una catena la divide in due gruppi", "[wiregraph]")
+{
+	WireGraph graph;
+	Wire(graph, { 1, 0 }, { 0.f, 0.f }, { 2, 0 }, { 100.f, 0.f });
+	const int middle = graph.AddBusEdge(graph.NodeViewIdOfTerminal(2, 0), graph.EnsureTerminalNodeView(3, 0, { 200.f, 0.f }));
+	graph.AddBusEdge(graph.NodeViewIdOfTerminal(3, 0), graph.EnsureTerminalNodeView(4, 0, { 300.f, 0.f }));
+
+	CHECK(AsSets(graph.RemoveWire(middle)) == std::set<std::set<TerminalRef>>{ { { 1, 0 }, { 2, 0 } }, { { 3, 0 }, { 4, 0 } } });
+	CheckConsistent(graph);
+}
+
+TEST_CASE("WireGraph: un tap si cancella solo se il suo NodeView e' staccato dal terminale", "[wiregraph]")
+{
+	WireGraph graph;
+	Wire(graph, { 1, 0 }, { 0.f, 0.f }, { 2, 0 }, { 100.f, 0.f });
+	graph.AddBusEdge(graph.NodeViewIdOfTerminal(1, 0), graph.EnsureTerminalNodeView(3, 0, { 0.f, 100.f }));
+	const int nv = graph.NodeViewIdOfTerminal(1, 0);
+	const int tap = graph.TapOfTerminal(1, 0)->id;
+
+	CHECK_FALSE(graph.CanRemoveWire(tap)); // agganciato: non si vede nessun filo
+	CHECK(graph.RemoveWire(tap).empty());
+	CHECK_FALSE(graph.CanRemoveWire(12345));
+
+	graph.DetachIfAnchored(nv);
+	graph.SetNodeViewPosition(nv, { 40.f, 40.f });
+	CHECK(AsSets(graph.RemoveWire(tap)) == std::set<std::set<TerminalRef>>{ { { 1, 0 } }, { { 2, 0 }, { 3, 0 } } });
+
+	// La derivazione resta dov'era, ora come nodo libero
+	REQUIRE(graph.FindNodeView(nv) != nullptr);
+	CHECK(graph.FindNodeView(nv)->anchorCompId == -1);
+	CHECK(graph.NodeViewIdOfTerminal(1, 0) == -1);
+	CheckConsistent(graph);
 }

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 void CircuitLab::WireGraph::Clear()
 {
@@ -435,18 +436,57 @@ std::vector<CircuitLab::TerminalRef> CircuitLab::WireGraph::RemoveFreeNodeView(i
 	return freed;
 }
 
-int CircuitLab::WireGraph::PassThroughNodeOfEdge(int linkId) const
+bool CircuitLab::WireGraph::CanRemoveWire(int linkId) const
 {
 	const LinkView *lv = FindLinkView(linkId);
-	if (!lv || lv->sourceNodeViewId == -1)
-		return -1;
+	if (!lv)
+		return false;
+	if (lv->sourceNodeViewId != -1)
+		return true;
 
-	const int ends[2] = { lv->sourceNodeViewId, lv->nodeViewId };
-	for (int nvId : ends)
+	const NodeView *nv = FindNodeView(lv->nodeViewId);
+	return nv && !nv->attached;
+}
+
+std::vector<std::vector<CircuitLab::TerminalRef>> CircuitLab::WireGraph::RemoveWire(int linkId)
+{
+	if (!CanRemoveWire(linkId))
+		return {};
+
+	const LinkView *lv = FindLinkView(linkId);
+	const int target = lv->nodeViewId;
+	const int source = lv->sourceNodeViewId;
+	const std::vector<TerminalRef> terminals = TerminalsInGroup(target);
+
+	RemoveLinkRaw(linkId);
+	if (source == -1)
 	{
-		const NodeView *nv = FindNodeView(nvId);
-		if (nv && nv->anchorCompId == -1 && BusDegree(nvId) == 2)
-			return nvId;
+		// Un tap: il terminale esce dal nodo, ma la derivazione dove l'utente l'aveva messa resta
+		NodeView *nv = FindNodeView(target);
+		nv->anchorCompId = -1;
+		nv->anchorTermIndex = -1;
 	}
-	return -1;
+
+	std::vector<TerminalRef> freed; // finiscono comunque tra i gruppi di uno
+	CleanUp(target, freed);
+	if (source != -1)
+		CleanUp(source, freed);
+
+	std::vector<std::vector<TerminalRef>> groups;
+	std::map<int, size_t> groupIndex; // id più basso del gruppo di NodeView -> indice in groups
+	for (const TerminalRef &terminal : terminals)
+	{
+		const int nvId = NodeViewIdOfTerminal(terminal.first, terminal.second);
+		if (nvId == -1)
+		{
+			groups.push_back({ terminal });
+			continue;
+		}
+
+		const auto [it, added] = groupIndex.try_emplace(*CollectGroup(nvId).begin(), groups.size());
+		if (added)
+			groups.emplace_back();
+		groups[it->second].push_back(terminal);
+	}
+	return groups;
 }

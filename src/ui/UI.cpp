@@ -540,15 +540,13 @@ void CircuitLab::UI::DeleteSelection()
 	}
 	else if (m_selectedComponent.state == SelectionState::linkSelected)
 	{
-		// Un filo tra due terminali non si cancella da solo: il Circuit non sa
-		// scollegare, e il disegno direbbe una cosa diversa dal circuito. Si
-		// può però togliere un nodo di passaggio (annulla un nodo inserito sul
-		// filo): il filo torna un unico tratto.
-		int passThrough = m_graph.PassThroughNodeOfEdge(m_selectedComponent.linkId);
-		if (passThrough != -1)
+		// Il disegno cambia per primo, poi il Circuit si riallinea su chi è rimasto collegato
+		if (m_graph.CanRemoveWire(m_selectedComponent.linkId))
 		{
 			PushUndo();
-			FreeTerminals(m_graph.RemoveFreeNodeView(passThrough));
+			const auto groups = m_graph.RemoveWire(m_selectedComponent.linkId);
+			if (m_onRegroupTerminals)
+				m_onRegroupTerminals(groups);
 		}
 
 		m_selectedComponent.state = SelectionState::none;

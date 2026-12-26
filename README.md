@@ -93,7 +93,8 @@ I test (Catch2) coprono il nucleo di simulazione, senza interfaccia grafica: mod
 transistor NPN/PNP in tutte le regioni (confrontato con una soluzione indipendente delle
 equazioni di Ebers-Moll), MOSFET a canale N e P in interdizione, saturazione e triodo e
 con drain e source scambiati, convergenza di Newton su circuiti difficili (trigger di Schmitt,
-amplificatore, multivibratore astabile), punto di lavoro DC e circuiti lineari. Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
+amplificatore, multivibratore astabile), punto di lavoro DC, circuiti lineari, i collegamenti
+che si tolgono e la modalità banco (circuiti incompleti e senza massa). Provano anche la topologia dei fili (`WireGraph`) e il salvataggio JSON dei componenti.
 
 ```bash
 msbuild CircuitLab.slnx /p:Configuration=Release /p:Platform=x64
@@ -137,6 +138,7 @@ Sul canvas:
 | `N` + click sinistro | Posa un nodo libero |
 | Click sinistro su un terminale | Seleziona il terminale |
 | Click sinistro su un secondo terminale | Collega i due terminali |
+| Click sinistro su un filo, poi `Canc` | Cancella il filo e scollega i terminali che univa |
 | Trascinamento col tasto destro | Sposta componenti e nodi |
 | Rotella / tasto centrale | Zoom / spostamento della vista |
 

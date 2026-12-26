@@ -113,9 +113,15 @@ namespace CircuitLab {
 		// Non fa nulla (e restituisce vuoto) per un NodeView ancorato.
 		std::vector<TerminalRef> RemoveFreeNodeView(int nvId);
 
-		// Se un estremo del tratto di bus è un nodo libero "di passaggio" (esattamente
-		// 2 tratti), restituisce il suo id: cancellarlo ricongiunge il filo. Altrimenti -1.
-		int PassThroughNodeOfEdge(int linkId) const;
+		// Un filo che si può cancellare: un tratto di bus, o il tap di un NodeView staccato dal suo
+		// terminale (quello di un NodeView agganciato ha lunghezza zero, non è un filo che si vede)
+		bool CanRemoveWire(int linkId) const;
+
+		// Cancella un filo. Un tratto di bus separa i due capi; un tap stacca il terminale, e il suo
+		// NodeView resta come nodo libero. I monconi si ritirano. Restituisce come risultano ora
+		// collegati i terminali che erano nel nodo elettrico del filo, un elenco di gruppi (un
+		// terminale rimasto solo è un gruppo di uno). Vuoto se il filo non si può cancellare.
+		std::vector<std::vector<TerminalRef>> RemoveWire(int linkId);
 
 	private:
 		int AddTapLink(int compId, int termIndex, Vec2 terminalPos, int nvId);

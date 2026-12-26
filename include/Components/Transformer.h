@@ -49,6 +49,9 @@ namespace CircuitLab {
 	public:
 		Transformer(double primaryInductance = 1e-3, double secondaryInductance = 1e-3, double coupling = 0.999);
 
+		// Primario (0, 1) e secondario (2, 3) non si toccano
+		int IsolationGroup(int terminal) const override { return terminal / 2; }
+
 		void StampMatrix(Eigen::MatrixXd &A,
 			const std::map<int, int> &nodeMap,
 			const std::map<int, int> &voltageSourceMap,

@@ -256,6 +256,13 @@ CircuitLab::Application::Application() : m_simulationTime{ 0.0 }, m_hSim{ TIMEST
 			m_circuit->FreeTerminal(compId, termIndex);
 		});
 
+	m_ui->SetOnRegroupTerminals([this](const std::vector<std::vector<std::pair<int, int>>> &groups)
+		{
+			// La UI ha cancellato un filo: dice come restano collegati i terminali che univa
+			UiLock lock(m_circuitMutex, m_uiWaiters);
+			m_circuit->RegroupTerminals(groups);
+		});
+
 	m_ui->SetOnDetachFromGround([this](const std::vector<std::pair<int, int>> &terminals)
 		{
 			// La UI ha cancellato un Ground: questi terminali restano uniti tra loro
@@ -581,7 +588,7 @@ bool CircuitLab::Application::SimulateLocked(bool publish)
 			m_topologyCheck = SimulationResult::empty_circuit;
 		else if (m_circuit->CircuitHasOnlyGround())
 			m_topologyCheck = SimulationResult::only_ground_circuit;
-		else if (m_circuit->HasFloatingTerminal())
+		else if (!m_circuit->IsBenchMode() && m_circuit->HasFloatingTerminal())
 			m_topologyCheck = SimulationResult::disconnected_terminal;
 		else
 			m_topologyCheck = SimulationResult::success;
@@ -885,7 +892,8 @@ bool CircuitLab::Application::ApplyDcOperatingPointLocked()
 {
 	// Casi senza nulla (o nulla di sensato) da risolvere: Simulate() li segnala già con
 	// il proprio messaggio, qui basta non toccare lo stato
-	if (m_circuit->IsCircuitEmpty() || m_circuit->CircuitHasOnlyGround() || m_circuit->HasFloatingTerminal())
+	if (m_circuit->IsCircuitEmpty() || m_circuit->CircuitHasOnlyGround() ||
+		(!m_circuit->IsBenchMode() && m_circuit->HasFloatingTerminal()))
 		return false;
 
 	return m_stepper->StartFromDcOperatingPoint();

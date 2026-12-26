@@ -94,6 +94,10 @@ namespace CircuitLab {
 		// Restituisce il nodeId di ogni terminale del componente (non l'ID del terminale).
 		std::vector<int> GetTerminalNodeIds() const;
 		virtual bool IsGround() const { return false; }
+		// Terminali con lo stesso numero sono collegati elettricamente dentro il componente; numeri
+		// diversi sono isolati tra loro (solo il trasformatore). Serve a Circuit per trovare le parti
+		// di circuito separate.
+		virtual int IsolationGroup(int) const { return 0; }
 		ComponentType GetType() const { return m_componentType; }
 
 		// Save/Load scrivono/leggono solo id, type e i dati specifici del componente

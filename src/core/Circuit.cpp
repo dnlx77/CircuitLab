@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <iostream>
+#include <numeric>
 #include <set>
 #include <utility>
 
@@ -71,6 +72,9 @@ void CircuitLab::Circuit::ComputeMatrix()
 	m_nodesMap.clear();
 	m_voltageSourceMap.clear();
 
+	if (m_benchMode)
+		AssignNodesToFreeTerminals();
+
 	int num_nodes = ComputeNodes();
 	m_circuitMatrix = Eigen::MatrixXd::Zero(num_nodes, num_nodes);
 	m_circuitVector = Eigen::VectorXd::Zero(num_nodes);
@@ -86,6 +90,9 @@ void CircuitLab::Circuit::ComputeMatrix()
 	if (m_dcAnalysis)
 		for (size_t i = 0; i < m_nodesMap.size(); i++)
 			m_circuitMatrix(i, i) += DC_NODE_SHUNT_CONDUCTANCE;
+
+	if (m_benchMode)
+		StampBenchReferences();
 
 	if (m_onFactorize)
 		m_onFactorize(m_circuitMatrix);
@@ -434,6 +441,151 @@ void CircuitLab::Circuit::DetachFromGround(const std::vector<std::pair<int, int>
 		terminal->SetNodeId(newNodeId);
 
 	InvalidateCircuit();
+}
+
+bool CircuitLab::Circuit::DisconnectTerminals(int comp1Id, int termComp1, int comp2Id, int termComp2)
+{
+	const auto link = std::find_if(m_links.begin(), m_links.end(), [&](const Link &l) {
+		return (l.compId1 == comp1Id && l.termIndex1 == termComp1 && l.compId2 == comp2Id && l.termIndex2 == termComp2) ||
+			(l.compId1 == comp2Id && l.termIndex1 == termComp2 && l.compId2 == comp1Id && l.termIndex2 == termComp1);
+		});
+	if (link == m_links.end())
+		return false;
+
+	m_links.erase(link);
+	RebuildNodes();
+	return true;
+}
+
+void CircuitLab::Circuit::RegroupTerminals(const std::vector<std::vector<std::pair<int, int>>> &groups)
+{
+	std::set<std::pair<int, int>> touched;
+	for (const auto &group : groups)
+		touched.insert(group.begin(), group.end());
+
+	m_links.erase(
+		std::remove_if(m_links.begin(), m_links.end(),
+			[&touched](const Link &l) {
+				return touched.count({ l.compId1, l.termIndex1 }) || touched.count({ l.compId2, l.termIndex2 });
+			}),
+		m_links.end()
+	);
+
+	for (const auto &group : groups)
+		for (size_t i = 1; i < group.size(); i++)
+		{
+			// Due terminali dello stesso componente non si collegano direttamente: ciascuno si lega
+			// al primo del gruppo che appartiene a un altro componente
+			const auto other = std::find_if(group.begin(), group.end(),
+				[&](const std::pair<int, int> &t) { return t.first != group[i].first; });
+			if (other == group.end())
+				continue;
+
+			const Link link{ other->first, other->second, group[i].first, group[i].second };
+			if (!IsDuplicate(link))
+				m_links.emplace_back(link);
+		}
+
+	RebuildNodes();
+}
+
+void CircuitLab::Circuit::RebuildNodes()
+{
+	// Si azzera tutto (la massa resta massa) ricordando il nodo di prima di ogni terminale
+	std::vector<std::pair<Terminal *, int>> previous;
+	for (const auto &comp : m_components)
+		for (int i = 0; i < static_cast<int>(comp->GetTerminals().size()); i++)
+		{
+			Terminal &terminal = comp->GetTerminal(i);
+			previous.emplace_back(&terminal, terminal.GetNodeId());
+			terminal.SetNodeId(comp->IsGround() ? 0 : -1);
+		}
+
+	const int firstNewId = m_nextNodeId;
+	for (const Link &link : m_links)
+		ConnectTerminals(link.compId1, link.termIndex1, link.compId2, link.termIndex2, false);
+
+	// Ogni nodo nuovo riprende il numero che aveva uno dei suoi terminali, se non è già stato preso
+	// (un nodo diviso in due: un pezzo lo conserva, l'altro ne ha uno nuovo)
+	std::set<int> claimed;
+	for (const auto &[terminal, oldId] : previous)
+	{
+		const int newId = terminal->GetNodeId();
+		if (newId >= firstNewId && oldId > 0 && claimed.insert(oldId).second)
+			RenameNode(newId, oldId);
+	}
+
+	InvalidateCircuit();
+}
+
+void CircuitLab::Circuit::SetBenchMode(bool on)
+{
+	if (on == m_benchMode)
+		return;
+
+	m_benchMode = on;
+	if (!on)
+		RebuildNodes(); // i terminali liberi tornano senza nodo (-1)
+	InvalidateCircuit();
+}
+
+void CircuitLab::Circuit::AssignNodesToFreeTerminals()
+{
+	for (const auto &comp : m_components)
+		for (int i = 0; i < static_cast<int>(comp->GetTerminals().size()); i++)
+			if (comp->GetTerminal(i).GetNodeId() == -1)
+				comp->GetTerminal(i).SetNodeId(m_nextNodeId++);
+}
+
+// Cerca le parti del circuito non collegate tra loro (union-find sulle righe della matrice,
+// con la massa come riga in più) e ancora a 0 V un punto di quelle che non toccano la massa:
+// senza, le loro tensioni sarebbero indeterminate e la matrice singolare.
+void CircuitLab::Circuit::StampBenchReferences()
+{
+	const int ground = static_cast<int>(m_nodesMap.size());
+	std::vector<int> parent(ground + 1);
+	std::iota(parent.begin(), parent.end(), 0);
+
+	auto root = [&parent](int i)
+	{
+		while (parent[i] != i)
+			i = parent[i] = parent[parent[i]];
+		return i;
+	};
+	auto indexOf = [this, ground](const Terminal &t) { return t.GetNodeId() > 0 ? m_nodesMap.at(t.GetNodeId()) : ground; };
+
+	// Un componente unisce i suoi terminali, tranne quelli isolati tra loro (trasformatore)
+	for (const auto &comp : m_components)
+	{
+		const std::vector<Terminal> &terminals = comp->GetTerminals();
+		for (int i = 1; i < static_cast<int>(terminals.size()); i++)
+			for (int j = 0; j < i; j++)
+				if (comp->IsolationGroup(i) == comp->IsolationGroup(j))
+					parent[root(indexOf(terminals[i]))] = root(indexOf(terminals[j]));
+	}
+
+	// Come riferimento si preferisce il polo negativo di un generatore
+	std::vector<int> reference(ground + 1, -1);
+	for (const auto &comp : m_components)
+		if (comp->GetType() == ComponentType::voltageGenerator)
+		{
+			const int negative = indexOf(comp->GetTerminals()[1]);
+			if (reference[root(negative)] == -1)
+				reference[root(negative)] = negative;
+		}
+
+	const int groundRoot = root(ground);
+	for (int i = 0; i < ground; i++)
+	{
+		const int r = root(i);
+		if (r == groundRoot)
+			continue;
+		if (reference[r] == -1)
+			reference[r] = i;
+	}
+	for (int r = 0; r <= ground; r++)
+		if (r != groundRoot && root(r) == r && reference[r] != -1)
+			m_circuitMatrix(reference[r], reference[r]) += BENCH_REFERENCE_CONDUCTANCE;
 }
 
 // Rimuove un componente dal circuito insieme a tutti i link che lo coinvolgono.

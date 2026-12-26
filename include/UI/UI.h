@@ -38,6 +38,8 @@ namespace CircuitLab {
 		using fnFreeTerminal = std::function<void(int compId, int termIndex)>;
 		// Callback per togliere dalla massa un gruppo di terminali che il disegno mostra ancora uniti
 		using fnDetachFromGround = std::function<void(const std::vector<std::pair<int, int>> &terminals)>;
+		// Callback dopo la cancellazione di un filo: come restano collegati i terminali che univa
+		using fnRegroupTerminals = std::function<void(const std::vector<std::vector<std::pair<int, int>>> &groups)>;
 
 		using fnOnSave = std::function<void(const std::string &filePath)>; // Callback per salvare il circuito su file
 		using fnOnLoad = std::function<bool(const std::string &filePath)>; // Carica il circuito da file; false (circuito invariato) se non ci riesce
@@ -287,6 +289,7 @@ namespace CircuitLab {
 		fnDeleteComponent m_onDeleteComponent;     // Richiede la rimozione di un componente al circuito
 		fnFreeTerminal m_onFreeTerminal;           // Richiede al circuito di liberare un terminale il cui filo è stato tolto
 		fnDetachFromGround m_onDetachFromGround;   // Richiede al circuito di staccare dalla massa un gruppo di terminali
+		fnRegroupTerminals m_onRegroupTerminals;   // Richiede al circuito di separare i terminali uniti da un filo cancellato
 		fnOnSave m_onSave;
 		fnOnLoad m_onLoad;
 		fnOnNew m_onNew;
@@ -458,6 +461,7 @@ namespace CircuitLab {
 		void SetOnDeleteComponent(const fnDeleteComponent &func) { m_onDeleteComponent = func; }
 		void SetOnFreeTerminal(const fnFreeTerminal &func) { m_onFreeTerminal = func; }
 		void SetOnDetachFromGround(const fnDetachFromGround &func) { m_onDetachFromGround = func; }
+		void SetOnRegroupTerminals(const fnRegroupTerminals &func) { m_onRegroupTerminals = func; }
 		void SetOnSave(const fnOnSave &func) { m_onSave = func; }
 		void SetOnLoad(const fnOnLoad &func) { m_onLoad = func; }
 		void SetExamples(std::vector<ExampleCategory> examples) { m_examples = std::move(examples); }
