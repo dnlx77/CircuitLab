@@ -88,7 +88,7 @@ void CircuitLab::UI::CreateLabView()
 
 void CircuitLab::UI::SetLabActive(bool active)
 {
-	if (active == m_labActive)
+	if (active == m_labActive || (active && !CircuitFitsBench()))
 		return;
 	m_labActive = active;
 
@@ -106,6 +106,73 @@ void CircuitLab::UI::SetLabActive(bool active)
 	CreateLinkViewCurrentList();
 	if (!active)
 		CreateLinkParticlesList();
+}
+
+// Il banco non ha ancora tutti i componenti: un circuito che ne usa altri resta nello schema
+bool CircuitLab::UI::CircuitFitsBench()
+{
+	std::vector<ComponentType> missing;
+	for (const ComponentView &view : m_componentViewList)
+	{
+		const ComponentType type = view.GetComponentType();
+		if (!Lab::IsOnBench(type) && std::find(missing.begin(), missing.end(), type) == missing.end())
+			missing.push_back(type);
+	}
+	if (missing.empty())
+		return true;
+	m_benchRefusal = std::move(missing);
+	return false;
+}
+
+// Mentre si è sul banco il circuito può cambiare da fuori (un file aperto, un esempio, annulla)
+void CircuitLab::UI::LeaveBenchIfNeeded()
+{
+	if (m_labActive && !CircuitFitsBench())
+		SetLabActive(false);
+}
+
+void CircuitLab::UI::DrawBenchRefusal()
+{
+	if (m_benchRefusal.empty())
+		return;
+
+	const char *title = "Laboratorio non disponibile";
+	if (!ImGui::IsPopupOpen(title))
+		ImGui::OpenPopup(title);
+	const ImVec2 screen = ImGui::GetIO().DisplaySize;
+	ImGui::SetNextWindowPos({ screen.x / 2.0f, screen.y / 2.0f }, ImGuiCond_Appearing, { 0.5f, 0.5f });
+	if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		return;
+
+	// I nomi sono quelli del menu Componenti, senza la scorciatoia
+	std::string names;
+	bool ground = false, battery = false;
+	for (const ComponentType type : m_benchRefusal)
+	{
+		const ComponentTypeInfo *info = FindComponentType(type);
+		std::string name = info ? info->paletteLabel : "?";
+		name = name.substr(0, name.rfind(" ("));
+		names += (names.empty() ? "" : ", ") + name;
+		ground = ground || type == ComponentType::ground;
+	}
+	for (const ComponentView &view : m_componentViewList)
+		battery = battery || view.GetComponentType() == ComponentType::battery;
+
+	ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 420.0f);
+	ImGui::TextUnformatted("Il laboratorio non prevede ancora tutti i componenti, quindi con questo circuito "
+		"non si pu\xC3\xB2 passare al banco.");
+	ImGui::Spacing();
+	ImGui::TextUnformatted(("Sul banco mancano: " + names + ".").c_str());
+	if (ground && battery)
+		ImGui::TextUnformatted("La massa si pu\xC3\xB2 togliere: con una pila non serve.");
+	ImGui::PopTextWrapPos();
+	ImGui::Spacing();
+	if (ImGui::Button("Ho capito"))
+	{
+		m_benchRefusal.clear();
+		ImGui::CloseCurrentPopup();
+	}
+	ImGui::EndPopup();
 }
 
 // Il circuito con le posizioni sul banco. I componenti che non ne hanno ancora una (messi dallo

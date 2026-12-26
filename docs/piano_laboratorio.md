@@ -57,6 +57,7 @@ Ogni passo si chiude con test automatici o con una prova a schermo.
 | Impostazioni di simulazione | Nascoste | Nascoste |
 
 Gli altri componenti (condensatori, transistor, MOSFET...) e gli strumenti da istituto tecnico arrivano con la tappa 2.
+Fino ad allora un circuito che li usa resta nello schema: il passaggio al banco è bloccato con un avviso.
 
 ## Fuori da questa tappa
 Alimentatore, generatore di funzioni, oscilloscopio con sonde, potenziometro, pulsante, ohmmetro (tappa 2);

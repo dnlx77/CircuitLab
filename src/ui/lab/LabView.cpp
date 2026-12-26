@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <sstream>
 #include <imgui.h>
 
 #include "UI/lab/LabView.h"
@@ -24,12 +25,6 @@ namespace {
 	constexpr float WARNING_SECONDS = 4.0f;
 	const Vec2 SELECTOR_OFFSET(0.0f, 8.0f); // il selettore del multimetro, rispetto al centro
 	constexpr float SELECTOR_RADIUS = 20.0f;
-
-	// Il contenuto del cassetto
-	const ComponentType DRAWER_ITEMS[] = {
-		ComponentType::battery, ComponentType::resistor, ComponentType::led,
-		ComponentType::lamp, ComponentType::switchComponent, ComponentType::multimeter,
-	};
 
 	const sf::Color MAT(52, 86, 76);
 	const sf::Color MAT_DOT(72, 112, 100);
@@ -144,7 +139,7 @@ bool CircuitLab::Lab::LabView::InDrawer(sf::Vector2i pixel) const
 
 float CircuitLab::Lab::LabView::DrawerItemHeight() const
 {
-	return std::min(DRAWER_MAX_ITEM_HEIGHT, (m_canvas.size.y - DRAWER_TITLE_HEIGHT) / std::size(DRAWER_ITEMS));
+	return std::min(DRAWER_MAX_ITEM_HEIGHT, (m_canvas.size.y - DRAWER_TITLE_HEIGHT) / std::size(BENCH_PARTS));
 }
 
 std::optional<CircuitLab::ComponentType> CircuitLab::Lab::LabView::DrawerItemAt(sf::Vector2i pixel) const
@@ -153,9 +148,9 @@ std::optional<CircuitLab::ComponentType> CircuitLab::Lab::LabView::DrawerItemAt(
 		return std::nullopt;
 	const float y = pixel.y - m_canvas.position.y - DRAWER_TITLE_HEIGHT;
 	const int index = static_cast<int>(std::floor(y / DrawerItemHeight()));
-	if (index < 0 || index >= static_cast<int>(std::size(DRAWER_ITEMS)))
+	if (index < 0 || index >= static_cast<int>(std::size(BENCH_PARTS)))
 		return std::nullopt;
-	return DRAWER_ITEMS[index];
+	return BENCH_PARTS[index];
 }
 
 // In ordine di precedenza: morsetti, spinotti, corpo dei pezzi (quello disegnato per ultimo sta
@@ -620,9 +615,9 @@ void CircuitLab::Lab::LabView::DrawDrawer(sf::RenderWindow &window) const
 		{ left + DRAWER_WIDTH / 2.0f, top + DRAWER_TITLE_HEIGHT / 2.0f }, 14, sf::Color::White);
 
 	const float height = DrawerItemHeight();
-	for (size_t i = 0; i < std::size(DRAWER_ITEMS); i++)
+	for (size_t i = 0; i < std::size(BENCH_PARTS); i++)
 	{
-		const ComponentType type = DRAWER_ITEMS[i];
+		const ComponentType type = BENCH_PARTS[i];
 		const sf::Vector2f center(left + DRAWER_WIDTH / 2.0f, top + DRAWER_TITLE_HEIGHT + height * (i + 0.5f));
 		const bool hovered = DrawerItemAt(m_mousePixel) == type && m_action.gesture == Gesture::none;
 		DrawRoundedBox(window, center, { DRAWER_WIDTH - 14.0f, height - 6.0f }, 7.0f,
@@ -733,18 +728,39 @@ void CircuitLab::Lab::LabView::DrawChoices(const PartState &part)
 void CircuitLab::Lab::LabView::DrawWarnings(sf::RenderWindow &window, const std::vector<std::string> &warnings) const
 {
 	constexpr unsigned int SIZE = 15;
-	constexpr float HEIGHT = 30.0f;
-	const float left = m_canvas.position.x + DRAWER_WIDTH;
-	const float centre = (left + m_canvas.position.x + m_canvas.size.x) / 2.0f;
-	float y = m_canvas.position.y + m_canvas.size.y - 12.0f - HEIGHT / 2.0f;
-
-	for (auto it = warnings.rbegin(); it != warnings.rend(); ++it, y -= HEIGHT + 6.0f)
+	constexpr float LINE = 19.0f, PADDING = 6.0f, GAP = 6.0f;
+	const float centre = m_canvas.position.x + DRAWER_WIDTH + (m_canvas.size.x - DRAWER_WIDTH) / 2.0f;
+	const float widest = m_canvas.size.x - DRAWER_WIDTH - 40.0f;
+	auto widthOf = [this](const std::string &line)
 	{
-		const sf::Text measure(m_font, sf::String::fromUtf8(it->begin(), it->end()), SIZE);
-		const float width = measure.getLocalBounds().size.x + 30.0f;
-		DrawRoundedBox(window, { centre, y }, { width, HEIGHT }, 8.0f, sf::Color(150, 36, 28, 240),
+		return sf::Text(m_font, sf::String::fromUtf8(line.begin(), line.end()), SIZE).getLocalBounds().size.x;
+	};
+
+	// Dal basso: l'ultimo avviso sta in fondo, e ognuno va a capo se non sta nel banco
+	float bottom = m_canvas.position.y + m_canvas.size.y - 12.0f;
+	for (auto it = warnings.rbegin(); it != warnings.rend(); ++it)
+	{
+		std::vector<std::string> lines{ "" };
+		std::istringstream words(*it);
+		for (std::string word; words >> word;)
+		{
+			const std::string longer = lines.back().empty() ? word : lines.back() + " " + word;
+			if (lines.back().empty() || widthOf(longer) <= widest)
+				lines.back() = longer;
+			else
+				lines.push_back(word);
+		}
+
+		float width = 0.0f;
+		for (const std::string &line : lines)
+			width = std::max(width, widthOf(line));
+		const float height = LINE * static_cast<float>(lines.size()) + 2.0f * PADDING;
+		DrawRoundedBox(window, { centre, bottom - height / 2.0f }, { width + 30.0f, height }, 8.0f, sf::Color(140, 40, 30, 235),
 			sf::RenderStates::Default, ALARM, 2.0f);
-		DrawLabel(window, m_font, *it, { centre, y }, SIZE, sf::Color::White);
+		for (size_t i = 0; i < lines.size(); i++)
+			DrawLabel(window, m_font, lines[i], { centre, bottom - height + PADDING + LINE * (static_cast<float>(i) + 0.5f) },
+				SIZE, sf::Color::White);
+		bottom -= height + GAP;
 	}
 }
 

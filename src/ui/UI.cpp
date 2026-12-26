@@ -625,6 +625,8 @@ bool CircuitLab::UI::HandleGlobalShortcut(const sf::Event::KeyPressed &key)
 
 void CircuitLab::UI::HandleEvents()
 {
+	LeaveBenchIfNeeded();
+
 	// --- Gestione eventi ---
 	while (const std::optional event = m_window.pollEvent())
 	{
@@ -3355,12 +3357,14 @@ void CircuitLab::UI::Render()
 	// La barra dei menu fissa l'altezza da cui parte il canvas; il viewport serve poi già alle
 	// finestre ImGui che si ancorano a punti del canvas (vedi DrawComponentPopup, che converte
 	// coordinate mondo in pixel con m_view)
+	LeaveBenchIfNeeded();
 	DrawMainMenuBar();
 	UpdateCanvasView();
 
 	DrawToolbar();
 	DrawStatusBar();
 	DrawExampleWindow();
+	DrawBenchRefusal();
 
 	if (m_labActive)
 	{

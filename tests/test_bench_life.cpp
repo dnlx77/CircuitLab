@@ -39,6 +39,8 @@ namespace {
 			REQUIRE(simulation.StepAndReport(part.id, report));
 			power.current[part.id] = report.main;
 		}
+		for (const CircuitLab::Link &link : circuit.GetLinksVector())
+			snapshot.cables.push_back({ { link.compId1, link.termIndex1 }, { link.compId2, link.termIndex2 } });
 		return ComputeLife(snapshot, power);
 	}
 
@@ -221,4 +223,86 @@ TEST_CASE("Il numero sullo schermo del multimetro", "[bench-life]")
 	CHECK(MeterText(123.45, "mA") == "123.5 mA");
 	CHECK(MeterText(8181.8, "mA") == "8182 mA");
 	CHECK(MeterText(-1e-9, "V") == "0.000 V");
+}
+
+namespace {
+
+	// Pila, interruttore chiuso, due lampadine in serie e un amperometro da sistemare
+	struct Bench {
+		Circuit circuit;
+		int battery, key, first, second, meter;
+
+		Bench()
+		{
+			circuit.SetBenchMode(true);
+			battery = circuit.AddComponent(std::make_unique<Battery>(9.0, 1.0));
+			key = circuit.AddComponent(std::make_unique<Switch>());
+			first = circuit.AddComponent(std::make_unique<Lamp>(9.0, 1.0));
+			second = circuit.AddComponent(std::make_unique<Lamp>(9.0, 1.0));
+			meter = circuit.AddComponent(std::make_unique<Multimeter>(MeterMode::ammeter));
+		}
+	};
+}
+
+TEST_CASE("Amperometro in serie: in qualunque punto del giro dà la sua lettura", "[bench-life]")
+{
+	Bench bench;
+	// Al posto del cavetto tra le due lampadine
+	Connect(bench.circuit, { { { bench.battery, 0 }, { bench.key, 0 } }, { { bench.key, 1 }, { bench.first, 0 } },
+		{ { bench.first, 1 }, { bench.meter, 0 } }, { { bench.meter, 1 }, { bench.second, 0 } },
+		{ { bench.second, 1 }, { bench.battery, 1 } } });
+
+	const Life life = Simulate(bench.circuit);
+	CHECK(life.warnings.empty());
+	CHECK(life.Of(bench.meter).display.find("mA") != std::string::npos);
+}
+
+TEST_CASE("Amperometro in serie a un solo ramo di un parallelo", "[bench-life]")
+{
+	Bench bench;
+	Connect(bench.circuit, { { { bench.battery, 0 }, { bench.first, 0 } }, { { bench.first, 1 }, { bench.battery, 1 } },
+		{ { bench.battery, 0 }, { bench.meter, 0 } }, { { bench.meter, 1 }, { bench.second, 0 } },
+		{ { bench.second, 1 }, { bench.battery, 1 } } });
+
+	const Life life = Simulate(bench.circuit);
+	CHECK(life.warnings.empty());
+	CHECK(life.Of(bench.meter).display.find("mA") != std::string::npos);
+}
+
+TEST_CASE("Amperometro in parallelo a un pezzo: niente numero, e si dice di metterlo in serie", "[bench-life]")
+{
+	Bench bench;
+	Connect(bench.circuit, { { { bench.battery, 0 }, { bench.key, 0 } }, { { bench.key, 1 }, { bench.first, 0 } },
+		{ { bench.first, 1 }, { bench.second, 0 } }, { { bench.second, 1 }, { bench.battery, 1 } },
+		{ { bench.meter, 0 }, { bench.second, 0 } }, { { bench.meter, 1 }, { bench.second, 1 } } });
+
+	const Life life = Simulate(bench.circuit);
+	REQUIRE(life.warnings.size() == 1);
+	CHECK(life.warnings[0].find("in parallelo con la lampadina H" + std::to_string(bench.second) + ":") != std::string::npos);
+	CHECK(life.Of(bench.meter).display == "ERRORE");
+	// Come quello vero fa da ponte: la lampadina scavalcata si spegne
+	CHECK(life.Of(bench.second).brightness == 0.0f);
+}
+
+TEST_CASE("Amperometro a cavallo di due pezzi di fila: li scavalca entrambi", "[bench-life]")
+{
+	Bench bench;
+	Connect(bench.circuit, { { { bench.battery, 0 }, { bench.key, 0 } }, { { bench.key, 1 }, { bench.first, 0 } },
+		{ { bench.first, 1 }, { bench.second, 0 } }, { { bench.second, 1 }, { bench.meter, 0 } },
+		{ { bench.meter, 0 }, { bench.battery, 1 } }, { { bench.meter, 1 }, { bench.first, 0 } } });
+
+	const Life life = Simulate(bench.circuit);
+	CHECK(life.Of(bench.meter).display == "ERRORE");
+	CHECK(Mentions(life, "cortocircuito"));
+}
+
+TEST_CASE("Amperometro ai capi della pila: un solo avviso, di cortocircuito", "[bench-life]")
+{
+	Bench bench;
+	Connect(bench.circuit, { { { bench.meter, 0 }, { bench.battery, 0 } }, { { bench.meter, 1 }, { bench.battery, 1 } } });
+
+	const Life life = Simulate(bench.circuit);
+	REQUIRE(life.warnings.size() == 1);
+	CHECK(Mentions(life, "ai capi della pila"));
+	CHECK(life.Of(bench.meter).overload);
 }

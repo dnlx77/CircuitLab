@@ -167,7 +167,7 @@ I pulsanti **Schema** e **Laboratorio** nella barra degli strumenti cambiano vis
 
 Con **Accendi** il banco prende vita: LED e lampadine si illuminano in base alla corrente e alla
 potenza, il multimetro mostra la lettura (in V o in mA secondo il selettore) e un avviso a parole
-segnala cortocircuiti, troppa corrente in un LED o nel multimetro e lampadine sovralimentate.
+segnala cortocircuiti, troppa corrente in un LED o nel multimetro e lampadine sovralimentate. In mA il multimetro va in serie: se sta in parallelo a un pezzo lo schermo dice ERRORE e l'avviso spiega come collegarlo.
 
 Sulla barra del banco si sceglie il **Livello**:
 
@@ -188,9 +188,9 @@ Dopo ogni modifica fatta sul banco lo schema viene ridisegnato in modo ordinato 
 serie in riga, rami in parallelo uno sotto l'altro), indipendentemente da dove stanno i pezzi.
 
 Al contrario, un circuito nato nello schema viene disposto sul banco da solo, in modo che i cavetti si
-incrocino il meno possibile e non passino sopra ai pezzi (nei circuiti più intricati qualche incrocio
-resta). I componenti che non sono nel cassetto (condensatori, transistor, MOSFET, generatori...) compaiono
-come cartoncini con il loro simbolo. Sul banco la massa non serve: nello schema il suo simbolo indica
+incrocino il meno possibile e non passino sopra ai pezzi. Per ora il banco ha solo i pezzi del cassetto:
+se il circuito usa altri componenti (condensatori, transistor, generatori, massa...) non si passa al
+laboratorio, e un avviso dice quali mancano. Sul banco la massa non serve: nello schema il suo simbolo indica
 dove sta lo 0 V, al polo negativo della pila; non è un componente, e sparisce se si mette una massa vera.
 
 ### Circuiti di esempio

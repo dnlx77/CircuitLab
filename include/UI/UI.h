@@ -323,6 +323,11 @@ namespace CircuitLab {
 		std::unique_ptr<Lab::LabView> m_lab;
 		void CreateLabView();
 		void SetLabActive(bool active);
+		// I tipi che hanno impedito di andare (o restare) sul banco: finché non è vuoto, c'è l'avviso
+		std::vector<ComponentType> m_benchRefusal;
+		bool CircuitFitsBench();
+		void LeaveBenchIfNeeded();
+		void DrawBenchRefusal();
 		Lab::Snapshot LabSnapshot();
 		void LabAddPart(ComponentType type, Vec2 benchPosition);
 		void LabRemovePart(int compId);
