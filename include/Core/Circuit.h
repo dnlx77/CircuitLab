@@ -81,8 +81,8 @@ namespace CircuitLab {
 		// negativo del generatore che lo ha dato, se ce n'è uno
 		std::vector<int> ChooseReferences(const std::function<int(const Terminal &)> &indexOf, int ground,
 			std::vector<std::pair<int, int>> *source = nullptr) const;
-		// Un circuito con una batteria e nessuna massa (montato sul banco) si simula anche fuori
-		// dalla modalità banco, prendendo come 0 V il polo negativo della batteria
+		// Un circuito con una pila o un generatore e nessuna massa (montato sul banco) si simula
+		// anche fuori dalla modalità banco, prendendo come 0 V il loro polo negativo
 		bool NeedsBatteryReference() const;
 
 	public:
@@ -193,7 +193,7 @@ namespace CircuitLab {
 		// libero è un punto aperto (non va a massa e non ferma la simulazione) e non serve una massa:
 		// ogni parte senza ha come 0 V il polo negativo di un suo generatore, se ne ha uno.
 		void SetBenchMode(bool on);
-		// Senza massa, con una batteria: i terminali {componente, indice} presi come 0 V (il polo
+		// Senza massa, con una pila o un generatore: i terminali {componente, indice} presi come 0 V (il polo
 		// negativo di un generatore per ogni parte del circuito). Vuoto se c'è la massa
 		std::vector<std::pair<int, int>> GetBatteryReferences() const;
 		bool IsBenchMode() const { return m_benchMode; }

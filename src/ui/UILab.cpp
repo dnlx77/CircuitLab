@@ -47,6 +47,7 @@ void CircuitLab::UI::CreateLabView()
 		values[key] = value;
 		m_onSetComponentValues(compId, values);
 	};
+	host.setWaveForm = [this](int compId, WaveFormType type) { SetBenchWaveForm(compId, type); };
 	host.drawValueFields = [this](int compId)
 	{
 		ImGui::PushItemWidth(100.0f);
@@ -61,6 +62,11 @@ void CircuitLab::UI::CreateLabView()
 		power.on = m_onGetSimulationStatus() != SimulationStatus::stopped;
 		power.result = m_simulationOutput.simRes;
 		power.terminalCurrent = m_simulationOutput.terminalCurrent;
+		power.stats = m_simulationOutput.stats;
+		for (const ComponentView &view : m_componentViewList)
+			if (view.GetComponentType() == ComponentType::voltageGenerator &&
+				m_onGetWaveFormType(view.GetComponentLink()) != WaveFormType::dcWaveForm)
+				power.alternating = true;
 		for (const auto &[terminal, current] : m_simulationOutput.terminalCurrent)
 			if (terminal.second == 0)
 				power.current[terminal.first] = current;
@@ -108,6 +114,27 @@ void CircuitLab::UI::SetLabActive(bool active)
 	CreateLinkViewCurrentList();
 	if (!active)
 		CreateLinkParticlesList();
+}
+
+void CircuitLab::UI::SetBenchWaveForm(int compId, WaveFormType type)
+{
+	const std::map<ComponentValue, double> before = m_onGetComponentValues(compId);
+	auto previous = [&before](ComponentValue key, double fallback)
+	{
+		const auto it = before.find(key);
+		return it != before.end() && it->second != 0.0 ? it->second : fallback;
+	};
+	const double volts = previous(ComponentValue::amplitude, previous(ComponentValue::voltage, 5.0));
+	const double hertz = previous(ComponentValue::frequency, 1.0);
+
+	m_onSetWaveFormType(compId, type);
+	std::map<ComponentValue, double> values = m_onGetComponentValues(compId);
+	for (auto &[key, value] : values)
+		if (key == ComponentValue::voltage || key == ComponentValue::amplitude)
+			value = volts;
+		else if (key == ComponentValue::frequency)
+			value = hertz;
+	m_onSetComponentValues(compId, values);
 }
 
 // Sul banco passo e velocità sono nascosti: quelli lasciati dallo schema (un microsecondo, al
@@ -178,7 +205,7 @@ void CircuitLab::UI::DrawBenchRefusal()
 
 	// I nomi sono quelli del menu Componenti, senza la scorciatoia
 	std::string names;
-	bool ground = false, battery = false;
+	bool ground = false, source = false;
 	for (const ComponentType type : m_benchRefusal)
 	{
 		const ComponentTypeInfo *info = FindComponentType(type);
@@ -188,15 +215,16 @@ void CircuitLab::UI::DrawBenchRefusal()
 		ground = ground || type == ComponentType::ground;
 	}
 	for (const ComponentView &view : m_componentViewList)
-		battery = battery || view.GetComponentType() == ComponentType::battery;
+		source = source || view.GetComponentType() == ComponentType::battery ||
+			view.GetComponentType() == ComponentType::voltageGenerator;
 
 	ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 420.0f);
 	ImGui::TextUnformatted("Il laboratorio non prevede ancora tutti i componenti, quindi con questo circuito "
 		"non si pu\xC3\xB2 passare al banco.");
 	ImGui::Spacing();
 	ImGui::TextUnformatted(("Sul banco mancano: " + names + ".").c_str());
-	if (ground && battery)
-		ImGui::TextUnformatted("La massa si pu\xC3\xB2 togliere: con una pila non serve.");
+	if (ground && source)
+		ImGui::TextUnformatted("La massa si pu\xC3\xB2 togliere: con una pila o un generatore non serve.");
 	ImGui::PopTextWrapPos();
 	ImGui::Spacing();
 	if (ImGui::Button("Ho capito"))
@@ -260,6 +288,10 @@ void CircuitLab::UI::LabAddPart(ComponentType type, Vec2 benchPosition)
 	const ComponentTypeInfo *info = FindComponentType(type);
 	AddViewComponent(id, info ? info->displayName : "Component", type, Vec2(), DEFAULT_ROTATION, false, benchPosition);
 	ArrangeSchemaView();
+
+	// Il generatore arriva con un segnale lento, che si vede: nello schema nasce a 0 V
+	if (type == ComponentType::voltageGenerator)
+		SetBenchWaveForm(id, WaveFormType::sineWaveForm);
 
 	// L'interruttore arriva sul banco aperto, come lo si vede nel cassetto: è lo studente a chiuderlo
 	if (type == ComponentType::switchComponent && m_onIsSwitchClosed(id))

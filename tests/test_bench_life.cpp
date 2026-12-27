@@ -5,6 +5,10 @@
 #include "TestSupport.h"
 #include "Components/Battery.h"
 #include "Components/Capacitor.h"
+#include "Components/ComponentFactory.h"
+#include "Components/DCWaveForm.h"
+#include "Components/Inductor.h"
+#include "Components/VoltageGenerator.h"
 #include "Components/Diode.h"
 #include "Components/Lamp.h"
 #include "Components/Led.h"
@@ -424,4 +428,145 @@ TEST_CASE("Amperometro in parallelo a un condensatore: l'avviso lo nomina", "[be
 	const Life life = Simulate(circuit);
 	CHECK(life.Of(meter).display == "ERRORE");
 	CHECK(Mentions(life, ("il condensatore C" + std::to_string(capacitor)).c_str()));
+}
+
+TEST_CASE("Medie del segnale: su periodi interi di una sinusoide", "[bench-life]")
+{
+	CHECK(CircuitLab::AveragingSteps(50.0, 1e-3) == 200);
+	CHECK(CircuitLab::AveragingSteps(5.0, 1e-3) == 200);
+	CHECK(CircuitLab::AveragingSteps(100.0, 1e-3) == 200);
+	CHECK(CircuitLab::AveragingSteps(0.0, 1e-3) == 0);
+
+	CircuitLab::SignalAverager averager;
+	averager.SetWindow(200);
+	for (int i = 0; i < 200; i++)
+	{
+		const double value = std::sin(2.0 * 3.14159265358979323846 * 50.0 * i * 1e-3);
+		CHECK(averager.Latest().empty());
+		averager.Add(7, value, 10.0 * value);
+		averager.EndStep();
+	}
+
+	const CircuitLab::SignalStats &stats = averager.Latest().at(7);
+	CHECK(stats.rmsCurrent == Approx(std::sqrt(0.5)).margin(1e-3));
+	CHECK(stats.rmsVoltage == Approx(10.0 * std::sqrt(0.5)).margin(1e-2));
+	CHECK(stats.meanForward == Approx(1.0 / 3.14159265358979323846).margin(5e-3));
+	CHECK(stats.peakCurrent == Approx(1.0).margin(1e-2));
+	CHECK(stats.minVoltage == Approx(-10.0).margin(1e-1));
+
+	averager.SetWindow(0);
+	CHECK(averager.Latest().empty());
+}
+
+namespace {
+
+	// Il banco con un generatore veloce: un pezzo solo, con le sue medie
+	Life WithStats(ComponentType type, const CircuitLab::SignalStats &stats, int variant = 0)
+	{
+		Snapshot snapshot;
+		CircuitLab::Lab::PartState part;
+		part.id = 1;
+		part.type = type;
+		part.values = MakeComponent(type)->GetValues();
+		part.variant = variant;
+		snapshot.parts.push_back(part);
+
+		Power power;
+		power.on = true;
+		power.alternating = true;
+		power.current[1] = 0.0; // l'istante è quello in cui il segnale passa per lo zero
+		power.stats[1] = stats;
+		return ComputeLife(snapshot, power);
+	}
+}
+
+TEST_CASE("Segnale veloce: luce dalla media, tester sul valore efficace", "[bench-life]")
+{
+	CircuitLab::SignalStats stats;
+	stats.meanForward = 0.008;
+	stats.peakForward = stats.peakCurrent = 0.025;
+	stats.rmsCurrent = 0.012;
+	stats.rmsVoltage = 3.5;
+	CHECK(WithStats(ComponentType::led, stats).Of(1).brightness > 0.0f);
+	CHECK(WithStats(ComponentType::led, stats).warnings.empty());
+	CHECK(WithStats(ComponentType::multimeter, stats, static_cast<int>(MeterMode::voltmeter)).Of(1).display == "~3.500 V");
+	CHECK(WithStats(ComponentType::multimeter, stats, static_cast<int>(MeterMode::ammeter)).Of(1).display == "~12.00 mA");
+
+	// Il LED si rompe sul picco, anche se la media è piccola
+	stats.peakForward = 0.2;
+	CHECK(WithStats(ComponentType::led, stats).Of(1).overload);
+}
+
+TEST_CASE("Segnale veloce: un elettrolitico in alternata risulta al contrario", "[bench-life]")
+{
+	CircuitLab::SignalStats stats;
+	stats.rmsCurrent = 0.001;
+	stats.minVoltage = -5.0;
+	CHECK(WithStats(ComponentType::electrolytic, stats).Of(1).reversed);
+	CHECK_FALSE(WithStats(ComponentType::capacitor, stats).Of(1).reversed);
+}
+
+TEST_CASE("Generatore oltre il limite del banco: nessun numero inventato", "[bench-life]")
+{
+	Snapshot snapshot;
+	CircuitLab::Lab::PartState generator, meter;
+	generator.id = 1;
+	generator.type = ComponentType::voltageGenerator;
+	generator.values = { { ComponentValue::amplitude, 5.0 }, { ComponentValue::frequency, 1000.0 }, { ComponentValue::phase, 0.0 } };
+	generator.waveForm = WaveFormType::sineWaveForm;
+	meter.id = 2;
+	meter.type = ComponentType::multimeter;
+	snapshot.parts = { generator, meter };
+
+	Power power;
+	power.on = true;
+	const Life life = ComputeLife(snapshot, power);
+	CHECK(Mentions(life, "troppo veloce"));
+	CHECK(life.Of(2).display == "- - -");
+}
+
+TEST_CASE("Generatore sul banco: cortocircuito e amperometro ai suoi capi", "[bench-life]")
+{
+	Circuit circuit;
+	circuit.SetBenchMode(true);
+	const int generator = circuit.AddComponent(std::make_unique<VoltageGenerator>(std::make_unique<DCWaveForm>(5.0)));
+	const int meter = circuit.AddComponent(std::make_unique<Multimeter>(MeterMode::ammeter));
+	Connect(circuit, { { { meter, 0 }, { generator, 0 } }, { { meter, 1 }, { generator, 1 } } });
+
+	Snapshot snapshot;
+	CircuitLab::Lab::PartState source, ammeter;
+	source.id = generator;
+	source.type = ComponentType::voltageGenerator;
+	source.waveForm = WaveFormType::dcWaveForm;
+	ammeter.id = meter;
+	ammeter.type = ComponentType::multimeter;
+	ammeter.variant = static_cast<int>(MeterMode::ammeter);
+	snapshot.parts = { source, ammeter };
+	for (const CircuitLab::Link &link : circuit.GetLinksVector())
+		snapshot.cables.push_back({ { link.compId1, link.termIndex1 }, { link.compId2, link.termIndex2 } });
+
+	Power power;
+	power.on = true;
+	power.current[generator] = -5.0;
+	power.current[meter] = 5.0;
+	const Life life = ComputeLife(snapshot, power);
+	CHECK(life.Of(meter).display == "ERRORE");
+	CHECK(Mentions(life, "ai capi del generatore"));
+}
+
+TEST_CASE("Generatore e induttore senza massa anche nello schema", "[bench-life][lab]")
+{
+	Circuit circuit;
+	const int generator = circuit.AddComponent(std::make_unique<VoltageGenerator>(std::make_unique<DCWaveForm>(5.0)));
+	const int resistor = circuit.AddComponent(std::make_unique<Resistor>(100.0));
+	const int inductor = circuit.AddComponent(std::make_unique<Inductor>(1.0));
+	Connect(circuit, { { { generator, 0 }, { resistor, 0 } }, { { resistor, 1 }, { inductor, 0 } }, { { inductor, 1 }, { generator, 1 } } });
+
+	Simulation simulation(circuit, 1e-3);
+	CurrentReport report;
+	for (int i = 0; i < 100; i++)
+		REQUIRE(simulation.StepAndReport(inductor, report));
+	// Con L/R = 10 ms, dopo 100 ms la corrente è quella di regime: 5 V / 100 ohm
+	CHECK(report.main == Approx(0.05).epsilon(1e-3));
+	CHECK(circuit.GetBatteryReferences() == std::vector<std::pair<int, int>>{ { generator, 1 } });
 }

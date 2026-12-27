@@ -15,9 +15,10 @@ namespace CircuitLab::Lab {
 
 	// I pezzi che il banco sa mostrare, nell'ordine del cassetto
 	inline constexpr ComponentType BENCH_PARTS[] = {
-		ComponentType::battery, ComponentType::switchComponent, ComponentType::resistor,
-		ComponentType::lamp, ComponentType::led, ComponentType::diode,
-		ComponentType::capacitor, ComponentType::electrolytic, ComponentType::multimeter,
+		ComponentType::battery, ComponentType::voltageGenerator, ComponentType::switchComponent,
+		ComponentType::resistor, ComponentType::lamp, ComponentType::led,
+		ComponentType::diode, ComponentType::inductor, ComponentType::capacitor,
+		ComponentType::electrolytic, ComponentType::multimeter,
 	};
 
 	// Un circuito si può portare sul banco solo se è fatto tutto di questi

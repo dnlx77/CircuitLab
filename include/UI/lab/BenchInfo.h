@@ -16,6 +16,16 @@ namespace CircuitLab::Lab {
 		std::vector<std::pair<ComponentValue, double>> values;
 	};
 
+	// Il generatore ha tre scelte: la forma del segnale, quanto è alto e quante volte al secondo
+	struct WaveChoice {
+		const char *label;
+		WaveFormType type;
+	};
+	const std::vector<WaveChoice> &WaveChoices();
+	const std::vector<Choice> &GeneratorVolts(WaveFormType type); // in continua o di ampiezza
+	const std::vector<Choice> &GeneratorHertz();
+	int ChoiceOf(const PartState &part, const std::vector<Choice> &choices);
+
 	const char *ChoiceTitle(ComponentType type);                  // "Valore", "Colore"...
 	const std::vector<Choice> &ChoicesFor(ComponentType type);    // vuota se non c'è da scegliere
 	int ChoiceOf(const PartState &part);                          // il pezzo pronto uguale, -1 se nessuno

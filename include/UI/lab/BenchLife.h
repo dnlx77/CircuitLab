@@ -16,6 +16,7 @@ namespace CircuitLab::Lab {
 	inline constexpr double METER_MAX_CURRENT = 0.4;    // A: il fusibile di un multimetro vero
 	inline constexpr double LAMP_MAX_OVERLOAD = 1.5;    // volte la potenza nominale
 
+	inline constexpr double GENERATOR_MAX_CURRENT = 1.0; // A: di più, un generatore da banco non ne dà
 	inline constexpr double DIODE_MAX_CURRENT = 1.0;     // A: quello di un diodo 1N4007
 	inline constexpr double REVERSE_LIMIT = 1.0;         // V: al contrario un elettrolitico non regge di più
 	inline constexpr double CHARGING_CURRENT = 1e-5;     // A: sotto, il condensatore ha finito di caricarsi
@@ -31,6 +32,8 @@ namespace CircuitLab::Lab {
 		std::map<int, double> current; // per componente, la corrente che entra dal terminale 0
 		std::map<TerminalRef, double> terminalCurrent; // quella che entra da ciascun terminale
 		std::map<int, double> voltage; // terminale 0 meno terminale 1, se sono entrambi collegati
+		std::map<int, SignalStats> stats; // con un generatore veloce, le medie che sostituiscono l'istante
+		bool alternating = false;         // c'è un generatore che non è in continua
 	};
 
 	struct PartLife {

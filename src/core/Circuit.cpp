@@ -539,14 +539,14 @@ void CircuitLab::Circuit::AssignNodesToFreeTerminals()
 
 bool CircuitLab::Circuit::NeedsBatteryReference() const
 {
-	bool battery = false;
+	bool source = false;
 	for (const auto &comp : m_components)
 	{
 		if (comp->IsGround())
 			return false;
-		battery = battery || comp->GetType() == ComponentType::battery;
+		source = source || comp->GetType() == ComponentType::battery || comp->GetType() == ComponentType::voltageGenerator;
 	}
-	return battery;
+	return source;
 }
 
 // Cerca le parti del circuito non collegate tra loro (union-find sulle righe della matrice,

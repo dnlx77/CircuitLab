@@ -4,6 +4,7 @@
 #include <string>
 #include <SFML/Graphics.hpp>
 
+#include "UI/lab/BenchInfo.h"
 #include "UI/lab/BenchLife.h"
 #include "UI/lab/BenchTypes.h"
 
@@ -24,6 +25,7 @@ namespace CircuitLab::Lab {
 			std::function<void(TerminalRef, TerminalRef)> disconnect;
 			std::function<void(int)> toggleSwitch;
 			std::function<void(int, ComponentValue, double)> setValue;
+			std::function<void(int, WaveFormType)> setWaveForm; // generatore: la forma del segnale
 			std::function<void(int)> drawValueFields;           // campi ImGui delle proprietà di un pezzo
 			std::function<Power()> power;                       // banco acceso e correnti dei pezzi
 		};
@@ -115,6 +117,8 @@ namespace CircuitLab::Lab {
 		void DrawDrawer(sf::RenderWindow &window) const;
 		void DrawBadge(sf::RenderWindow &window, const PartState &part, const PartLife &life) const;
 		void DrawChoices(const PartState &part);
+		void DrawGeneratorChoices(const PartState &part);
+		void DrawValueCombo(const PartState &part, const char *title, const std::vector<Choice> &choices);
 		void DrawWarnings(sf::RenderWindow &window, const std::vector<std::string> &warnings) const;
 	};
 }

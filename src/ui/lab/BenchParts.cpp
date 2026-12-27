@@ -162,6 +162,55 @@ namespace {
 		CircuitLab::Lab::DrawLabel(target, font, "+", { -12.0f, -18.0f }, 20, sf::Color::White, states);
 	}
 
+	// Filo di rame avvolto su un nucleo di ferrite
+	void DrawInductor(sf::RenderTarget &target, const sf::RenderStates &states)
+	{
+		Segment(target, states, { -60.0f, 0.0f }, { 60.0f, 0.0f }, 4.0f, METAL);
+		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, 0.0f }, { 76.0f, 18.0f }, 4.0f, sf::Color(72, 74, 82), states);
+		for (float x = -28.0f; x <= 28.0f; x += 8.0f)
+		{
+			Segment(target, states, { x - 2.0f, -14.0f }, { x + 3.0f, 14.0f }, 6.0f, sf::Color(150, 76, 34));
+			Segment(target, states, { x - 2.0f, -13.0f }, { x + 2.0f, 9.0f }, 3.0f, sf::Color(222, 134, 68));
+		}
+	}
+
+	// Lo schermo del generatore: la forma del segnale, quanto è alto e quante volte al secondo
+	void DrawGeneratorScreen(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states)
+	{
+		const sf::Color ink(140, 255, 170);
+		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, -18.0f }, { 112.0f, 46.0f }, 4.0f, sf::Color(20, 40, 30), states);
+
+		const bool dc = part.waveForm == CircuitLab::WaveFormType::dcWaveForm;
+		std::vector<CircuitLab::Vec2> wave;
+		if (dc)
+			wave = { { -50.0f, -24.0f }, { -6.0f, -24.0f } };
+		else if (part.waveForm == CircuitLab::WaveFormType::squareWaveForm)
+			wave = { { -50.0f, -30.0f }, { -39.0f, -30.0f }, { -39.0f, -6.0f }, { -28.0f, -6.0f }, { -28.0f, -30.0f },
+				{ -17.0f, -30.0f }, { -17.0f, -6.0f }, { -6.0f, -6.0f } };
+		else
+			for (int i = 0; i <= 32; i++)
+				wave.push_back({ -50.0f + 44.0f * i / 32.0f, -18.0f - 12.0f * std::sin(4.0f * std::numbers::pi_v<float> * i / 32.0f) });
+		CircuitLab::Lab::DrawThickLine(target, wave, 2.0f, ink, states);
+
+		const double volts = Value(part, dc ? ComponentValue::voltage : ComponentValue::amplitude);
+		CircuitLab::Lab::DrawLabel(target, font, Quantity(volts, "V"), { 26.0f, -27.0f }, 14, ink, states);
+		CircuitLab::Lab::DrawLabel(target, font, dc ? std::string("continua") : Quantity(Value(part, ComponentValue::frequency), "Hz"),
+			{ 26.0f, -9.0f }, 12, ink, states);
+	}
+
+	void DrawGenerator(sf::RenderTarget &target, const sf::Font &font, const PartState &part, const sf::RenderStates &states)
+	{
+		CircuitLab::Lab::DrawRoundedBox(target, { 0.0f, 0.0f }, { 126.0f, 126.0f }, 10.0f, sf::Color(190, 200, 212), states,
+			METAL_DARK, 2.0f);
+		CircuitLab::Lab::DrawLabel(target, font, "GENERATORE", { 0.0f, -51.0f }, 11, sf::Color(40, 48, 64), states);
+		DrawGeneratorScreen(target, font, part, states);
+		for (const float x : { -28.0f, 28.0f })
+		{
+			Circle(target, states, { x, 20.0f }, 11.0f, sf::Color(48, 52, 60), METAL_DARK, 2.0f);
+			Segment(target, states, { x, 20.0f }, { x + (x < 0 ? -6.0f : 6.0f), 13.0f }, 2.5f, sf::Color::White);
+		}
+	}
+
 	// Alone di luce: opaco al centro e trasparente al bordo, sommato a quello che c'è sotto
 	void Glow(sf::RenderTarget &target, sf::RenderStates states, sf::Vector2f center, float radius, sf::Color color, float strength)
 	{
@@ -293,10 +342,6 @@ namespace {
 		case ComponentType::capacitor:
 		case ComponentType::electrolytic: return FaradText(Value(part, ComponentValue::capacitance));
 		case ComponentType::inductor:   return Quantity(Value(part, ComponentValue::inductance), "H");
-		case ComponentType::voltageGenerator:
-			return part.waveForm == CircuitLab::WaveFormType::dcWaveForm
-				? Quantity(Value(part, ComponentValue::voltage), "V")
-				: Quantity(Value(part, ComponentValue::amplitude), "V") + " " + Quantity(Value(part, ComponentValue::frequency), "Hz");
 		default:                        return "";
 		}
 	}
@@ -425,6 +470,8 @@ void CircuitLab::Lab::DrawPart(sf::RenderTarget &target, const sf::Font &font, c
 	case ComponentType::diode:           DrawDiode(target, font, states); break;
 	case ComponentType::capacitor:       DrawCapacitor(target, font, part, states); break;
 	case ComponentType::electrolytic:    DrawElectrolytic(target, font, states, life); break;
+	case ComponentType::inductor:        DrawInductor(target, states); break;
+	case ComponentType::voltageGenerator: DrawGenerator(target, font, part, states); break;
 	case ComponentType::ground:          DrawGroundBlock(target, font, states); break;
 	default:                             DrawCard(target, part, states); break;
 	}
@@ -438,6 +485,8 @@ void CircuitLab::Lab::DrawPartLabel(sf::RenderTarget &target, const sf::Font &fo
 	// La lettura deve restare leggibile anche con un cavetto che passa sopra lo strumento
 	if (part.type == ComponentType::multimeter)
 		DrawScreen(target, font, states, life);
+	if (part.type == ComponentType::voltageGenerator)
+		DrawGeneratorScreen(target, font, part, states);
 
 	std::string text = std::string(ComponentPrefix(part.type)) + std::to_string(part.id);
 	switch (part.type)

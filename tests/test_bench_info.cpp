@@ -214,3 +214,46 @@ TEST_CASE("Condensatori e diodo: parole alle medie, valori pronti", "[bench-info
 	capacitor.values[ComponentValue::capacitance] = 1.05e-8;
 	CHECK(CircuitLab::Lab::ChoiceOf(capacitor) == -1);
 }
+
+TEST_CASE("Generatore: scelte per segnale, tensione e frequenza", "[bench-info]")
+{
+	using CircuitLab::Lab::GeneratorHertz;
+	using CircuitLab::Lab::GeneratorVolts;
+
+	CHECK(CircuitLab::Lab::WaveChoices().size() == 3);
+	PartState part;
+	part.type = ComponentType::voltageGenerator;
+	part.values = { { ComponentValue::amplitude, 5.0 }, { ComponentValue::frequency, 1.0 } };
+	CHECK(ChoiceOf(part, GeneratorVolts(WaveFormType::sineWaveForm)) >= 0);
+	CHECK(ChoiceOf(part, GeneratorHertz()) >= 0);
+	part.values = { { ComponentValue::voltage, 9.0 } };
+	CHECK(ChoiceOf(part, GeneratorVolts(WaveFormType::dcWaveForm)) >= 0);
+	CHECK(ChoiceOf(Part(ComponentType::inductor)) >= 0);
+}
+
+TEST_CASE("Induttore: accumula, restituisce, poi è come un filo", "[bench-info]")
+{
+	const PartState part = Part(ComponentType::inductor);
+	Power power = On(0.02);
+	power.voltage[1] = 2.0;
+	CHECK(Has(DescribePart(part, power, PartLife{}, Level::middleSchool), "Sta accumulando energia"));
+	power.voltage[1] = -2.0;
+	CHECK(Has(DescribePart(part, power, PartLife{}, Level::middleSchool), "Sta restituendo energia"));
+	power.voltage[1] = 0.0;
+	CHECK(Has(DescribePart(part, power, PartLife{}, Level::middleSchool), "La corrente passa come in un filo"));
+}
+
+TEST_CASE("Segnale veloce: medie senza numeri, istituto tecnico coi valori efficaci", "[bench-info]")
+{
+	CircuitLab::SignalStats stats;
+	stats.rmsCurrent = 0.012;
+	stats.rmsVoltage = 3.5;
+	Power power = On(0.0);
+	power.stats[1] = stats;
+
+	const PartState resistor = Part(ComponentType::resistor);
+	CHECK(Has(DescribePart(resistor, power, PartLife{}, Level::middleSchool), "La corrente passa"));
+	const auto technical = DescribePart(resistor, power, PartLife{}, Level::technical);
+	CHECK(Has(technical, "Tensione efficace: 3.500 V"));
+	CHECK(Has(technical, "Corrente efficace: 12.00 mA"));
+}

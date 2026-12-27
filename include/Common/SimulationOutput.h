@@ -6,6 +6,8 @@
 #include <utility>
 #include <vector>
 
+#include "Common/SignalStats.h"
+
 namespace CircuitLab {
 
 	// Codice di uscita della simulazione.
@@ -36,6 +38,8 @@ namespace CircuitLab {
 		// terminali o con correnti indipendenti), cosi' la UI non ne deve conoscere i casi speciali.
 		std::map<std::pair<int, int>, double> terminalCurrent;
 		std::unordered_map<int, double> nodeVoltages; // NodeId -> tensione
+		// Sul banco con un generatore veloce: le medie per componente (vedi SignalStats.h)
+		std::map<int, SignalStats> stats;
 	};
 
 	enum class SimulationStatus {

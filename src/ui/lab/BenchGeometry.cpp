@@ -26,11 +26,12 @@ const CircuitLab::Lab::PartShape &CircuitLab::Lab::ShapeOf(ComponentType type)
 	static const PartShape diode{ { 130, 46 }, { { { -60, 0 }, "A" }, { { 60, 0 }, "K" } } };
 	static const PartShape capacitor{ { 76, 90 }, { { { -18, 34 }, "" }, { { 18, 34 }, "" } } };
 	static const PartShape electrolytic{ { 70, 112 }, { { { -18, 42 }, "+" }, { { 18, 42 }, "-" } } };
+	static const PartShape inductor{ { 130, 46 }, { { { -60, 0 }, "" }, { { 60, 0 }, "" } } };
+	static const PartShape generator{ { 128, 128 }, { { { -30, 48 }, "+" }, { { 30, 48 }, "-" } } };
 	static const PartShape ground{ { 56, 64 }, { { { 0, -18 }, "" } } };
 
 	// Gli altri: un cartoncino con il simbolo, i morsetti disposti come i terminali del simbolo
 	static const PartShape twoPosts{ { 76, 112 }, { { { 0, -44 }, "" }, { { 0, 44 }, "" } } };
-	static const PartShape generator{ { 76, 112 }, { { { 0, -44 }, "+" }, { { 0, 44 }, "-" } } };
 	static const PartShape transformer{ { 120, 112 }, { { { -44, -40 }, "" }, { { -44, 40 }, "" }, { { 44, -40 }, "" }, { { 44, 40 }, "" } } };
 	static const PartShape changeover{ { 110, 112 }, { { { 0, 44 }, "C" }, { { -33, -44 }, "1" }, { { 33, -44 }, "2" } } };
 	static const PartShape bipolar{ { 112, 112 }, { { { -44, 0 }, "B" }, { { 40, -44 }, "C" }, { { 40, 44 }, "E" } } };
@@ -49,6 +50,7 @@ const CircuitLab::Lab::PartShape &CircuitLab::Lab::ShapeOf(ComponentType type)
 	case ComponentType::diode:            return diode;
 	case ComponentType::capacitor:        return capacitor;
 	case ComponentType::electrolytic:     return electrolytic;
+	case ComponentType::inductor:         return inductor;
 	case ComponentType::transformer:      return transformer;
 	case ComponentType::changeoverSwitch: return changeover;
 	case ComponentType::transistor:

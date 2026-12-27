@@ -16,6 +16,7 @@ namespace {
 
 	constexpr double NO_CURRENT = 1e-6;    // A: sotto, per lo studente non passa niente
 	constexpr float LOW_LIGHT = 0.4f;      // luminosità sotto cui è "poca luce"
+	constexpr double COIL_VOLTAGE = 0.05;   // V: sopra, la corrente dell'induttore sta cambiando
 	constexpr double REVERSE_VOLTAGE = 0.5; // V: un LED così polarizzato è montato al contrario
 
 	double Value(const PartState &part, ComponentValue key, double fallback)
@@ -101,10 +102,24 @@ namespace {
 				return { "La corrente non passa:", "il diodo \xC3\xA8 un senso unico" };
 			return { "Non passa corrente" };
 		}
+		case ComponentType::inductor:
+		{
+			if (!flowing)
+				return { "Non passa corrente" };
+			const auto voltage = VoltageOf(part, power);
+			// Mentre la corrente cambia accumula energia nel campo magnetico, o la restituisce
+			if (voltage && std::abs(*voltage) > COIL_VOLTAGE)
+				return { *voltage * CurrentOf(part, power) > 0.0 ? "Sta accumulando energia" : "Sta restituendo energia" };
+			return { "La corrente passa come in un filo" };
+		}
+		case ComponentType::voltageGenerator:
+			if (life.overload)
+				return { "Troppa corrente!" };
+			return { flowing ? "Sta dando corrente" : "Non d\xC3\xA0 corrente" };
 		case ComponentType::capacitor:
 		case ComponentType::electrolytic:
 			if (life.reversed)
-				return { "\xC3\x88 montato al contrario:", "il + va verso il + della pila" };
+				return { "\xC3\x88 montato al contrario:", "il + va verso il polo positivo" };
 			switch (life.charge)
 			{
 			case CircuitLab::Lab::Charge::charging:    return { "Si sta caricando" };
@@ -123,7 +138,8 @@ namespace {
 			if (word == "acceso")
 				return { "Acceso" };
 			const auto voltage = VoltageOf(part, power);
-			if (part.type == ComponentType::led && voltage && *voltage < -REVERSE_VOLTAGE)
+			// In alternata la tensione si inverte da sola: non è un errore di montaggio
+			if (part.type == ComponentType::led && !power.alternating && voltage && *voltage < -REVERSE_VOLTAGE)
 				return { "Spento", "\xC3\x88 montato al contrario:", "il + va verso il + della pila" };
 			return { "Spento" };
 		}
@@ -180,15 +196,96 @@ namespace {
 				lines.push_back("Montato al contrario!");
 			return lines;
 		}
+		if (part.type == ComponentType::inductor)
+		{
+			// Come il condensatore non consuma: conta l'energia nel campo magnetico
+			const double joule = 0.5 * Value(part, ComponentValue::inductance, 0.0) * current * current;
+			lines.push_back("Energia: " + (joule < 1e-3 ? MeterText(joule * 1e6, "\xC2\xB5J") : MeterText(joule * 1e3, "mJ")));
+			return lines;
+		}
+		const bool source = part.type == ComponentType::battery || part.type == ComponentType::voltageGenerator;
 		if (voltage)
-			lines.push_back(std::string(part.type == ComponentType::battery ? "Potenza erogata: " : "Potenza: ") +
+			lines.push_back(std::string(source ? "Potenza erogata: " : "Potenza: ") +
 				WattText(std::abs(*voltage) * current));
 		if (life.overload)
-			lines.push_back(part.type == ComponentType::battery ? "Cortocircuito!" : "Troppa corrente!");
+			lines.push_back(source ? "Cortocircuito!" : "Troppa corrente!");
 		if ((part.type == ComponentType::led || part.type == ComponentType::diode) && voltage && *voltage < -REVERSE_VOLTAGE)
 			lines.push_back("Polarizzato al contrario");
 		return lines;
 	}
+}
+
+namespace {
+	// Con un segnale veloce si parla delle medie: un istante solo sarebbe un numero a caso
+	std::vector<std::string> FastLines(const PartState &part, const CircuitLab::SignalStats &stats,
+		const PartLife &life, CircuitLab::Lab::Level level)
+	{
+		const bool source = part.type == ComponentType::battery || part.type == ComponentType::voltageGenerator;
+		const bool flowing = stats.rmsCurrent > NO_CURRENT;
+		if (level == CircuitLab::Lab::Level::technical)
+		{
+			std::vector<std::string> lines{ "Tensione efficace: " + MeterText(stats.rmsVoltage, "V"),
+				"Corrente efficace: " + MeterText(stats.rmsCurrent * 1000.0, "mA") };
+			if (life.reversed)
+				lines.push_back("Montato al contrario!");
+			else if (life.overload)
+				lines.push_back(source ? "Cortocircuito!" : "Troppa corrente!");
+			return lines;
+		}
+
+		if (life.reversed)
+			return { "\xC3\x88 montato al contrario:", "il + va verso il polo positivo" };
+		if (life.overload)
+			return { "Troppa corrente!" };
+		switch (part.type)
+		{
+		case ComponentType::led:
+		case ComponentType::lamp:
+		{
+			const std::string word = CircuitLab::Lab::StateWord(part, life);
+			if (word == "poca luce")
+				return { "Acceso, ma fa poca luce" };
+			return { word == "acceso" ? "Acceso" : "Spento" };
+		}
+		case ComponentType::switchComponent:
+			return { part.switchClosed ? "Chiuso: la corrente pu\xC3\xB2 passare" : "Aperto: la corrente si ferma" };
+		case ComponentType::capacitor:
+		case ComponentType::electrolytic:
+			return { flowing ? "Si carica e si scarica di continuo" : "Scarico" };
+		case ComponentType::diode:
+			return { flowing ? "Lascia passare la corrente in un verso solo" : "Non passa corrente" };
+		default:
+			if (source)
+				return { flowing ? "Sta dando corrente" : "Non d\xC3\xA0 corrente" };
+			return { flowing ? "La corrente passa" : "Non passa corrente" };
+		}
+	}
+}
+
+const std::vector<CircuitLab::Lab::WaveChoice> &CircuitLab::Lab::WaveChoices()
+{
+	static const std::vector<WaveChoice> waves{ { "Continua", WaveFormType::dcWaveForm },
+		{ "Sinusoidale", WaveFormType::sineWaveForm }, { "Onda quadra", WaveFormType::squareWaveForm } };
+	return waves;
+}
+
+const std::vector<CircuitLab::Lab::Choice> &CircuitLab::Lab::GeneratorVolts(WaveFormType type)
+{
+	auto make = [](ComponentValue key)
+	{
+		return std::vector<Choice>{ { "1.5 V", { { key, 1.5 } } }, { "3 V", { { key, 3.0 } } }, { "5 V", { { key, 5.0 } } },
+			{ "9 V", { { key, 9.0 } } }, { "12 V", { { key, 12.0 } } } };
+	};
+	static const std::vector<Choice> dc = make(ComponentValue::voltage), alternating = make(ComponentValue::amplitude);
+	return type == WaveFormType::dcWaveForm ? dc : alternating;
+}
+
+const std::vector<CircuitLab::Lab::Choice> &CircuitLab::Lab::GeneratorHertz()
+{
+	auto hertz = [](const char *label, double value) { return Choice{ label, { { ComponentValue::frequency, value } } }; };
+	static const std::vector<Choice> list{ hertz("0.5 Hz", 0.5), hertz("1 Hz", 1.0), hertz("2 Hz", 2.0),
+		hertz("5 Hz", 5.0), hertz("50 Hz", 50.0) };
+	return list;
 }
 
 const char *CircuitLab::Lab::ChoiceTitle(ComponentType type)
@@ -201,7 +298,8 @@ const char *CircuitLab::Lab::ChoiceTitle(ComponentType type)
 	case ComponentType::led:        return "Colore";
 	case ComponentType::multimeter: return "Misura";
 	case ComponentType::capacitor:
-	case ComponentType::electrolytic: return "Valore";
+	case ComponentType::electrolytic:
+	case ComponentType::inductor:   return "Valore";
 	default:                        return "";
 	}
 }
@@ -228,6 +326,9 @@ const std::vector<CircuitLab::Lab::Choice> &CircuitLab::Lab::ChoicesFor(Componen
 		farad("1 \xC2\xB5" "F", 1e-6) };
 	static const std::vector<Choice> electrolytics{ farad("10 \xC2\xB5" "F", 1e-5), farad("100 \xC2\xB5" "F", 1e-4),
 		farad("470 \xC2\xB5" "F", 4.7e-4), farad("1000 \xC2\xB5" "F", 1e-3), farad("4700 \xC2\xB5" "F", 4.7e-3) };
+	auto henry = [](const char *label, double value) { return Choice{ label, { { ComponentValue::inductance, value } } }; };
+	static const std::vector<Choice> inductors{ henry("1 mH", 1e-3), henry("10 mH", 1e-2), henry("100 mH", 0.1),
+		henry("1 H", 1.0), henry("10 H", 10.0) };
 	static const std::vector<Choice> none;
 
 	switch (type)
@@ -239,13 +340,18 @@ const std::vector<CircuitLab::Lab::Choice> &CircuitLab::Lab::ChoicesFor(Componen
 	case ComponentType::multimeter: return meters;
 	case ComponentType::capacitor:  return capacitors;
 	case ComponentType::electrolytic: return electrolytics;
+	case ComponentType::inductor:   return inductors;
 	default:                        return none;
 	}
 }
 
 int CircuitLab::Lab::ChoiceOf(const PartState &part)
 {
-	const std::vector<Choice> &choices = ChoicesFor(part.type);
+	return ChoiceOf(part, ChoicesFor(part.type));
+}
+
+int CircuitLab::Lab::ChoiceOf(const PartState &part, const std::vector<Choice> &choices)
+{
 	for (int i = 0; i < static_cast<int>(choices.size()); i++)
 	{
 		bool same = true;
@@ -303,7 +409,13 @@ std::vector<std::string> CircuitLab::Lab::DescribePart(const PartState &part, co
 	else if (power.result != SimulationResult::success)
 		lines.push_back("Non riesco a calcolare il circuito");
 	else
-		for (std::string &line : level == Level::middleSchool ? SimpleWords(part, power, life) : Measures(part, power, life))
+	{
+		const auto fast = power.stats.find(part.id);
+		std::vector<std::string> state = fast != power.stats.end() && part.type != ComponentType::multimeter
+			? FastLines(part, fast->second, life, level)
+			: level == Level::middleSchool ? SimpleWords(part, power, life) : Measures(part, power, life);
+		for (std::string &line : state)
 			lines.push_back(std::move(line));
+	}
 	return lines;
 }

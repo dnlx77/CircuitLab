@@ -169,16 +169,22 @@ Con **Accendi** il banco prende vita: LED e lampadine si illuminano in base alla
 potenza, il multimetro mostra la lettura (in V o in mA secondo il selettore) e un avviso a parole
 segnala cortocircuiti, troppa corrente in un LED, in un diodo o nel multimetro, lampadine sovralimentate ed elettrolitici montati al contrario. In mA il multimetro va in serie: se sta in parallelo a un pezzo lo schermo dice ERRORE e l'avviso spiega come collegarlo.
 
-Nel cassetto ci sono batteria, interruttore, resistenza, lampadina, LED, diodo, condensatore ceramico
-(con il codice stampato: `104` = 100 nF), condensatore elettrolitico (con la striscia del polo negativo)
-e multimetro. Un condensatore tiene la carica anche staccato, come quello vero. Sul banco il tempo
+Nel cassetto ci sono batteria, generatore, interruttore, resistenza, lampadina, LED, diodo, induttore,
+condensatore ceramico (con il codice stampato: `104` = 100 nF), condensatore elettrolitico (con la
+striscia del polo negativo) e multimetro. Un condensatore tiene la carica anche staccato, come quello vero. Sul banco il tempo
 scorre sempre in scala reale: passo e velocità scelti nello schema tornano quando si esce.
+
+Il **generatore** dà una tensione continua, sinusoidale o a onda quadra; sul suo schermo si leggono
+tensione e frequenza. Fino a 2 Hz si vede il LED lampeggiare e il multimetro seguire il segnale. Da
+5 Hz a 100 Hz il banco fa quello che fanno l'occhio e il tester: la luce segue la corrente media e il
+multimetro mostra il valore efficace, segnato con `~`. Oltre i 100 Hz il banco non calcola e rimanda
+allo schema, dove c'è l'oscilloscopio.
 
 Sulla barra del banco si sceglie il **Livello**:
 
 | | Medie | Istituto tecnico |
 |---|---|---|
-| Valori dei pezzi | Si scelgono tra pezzi pronti (resistenze, pile, lampadine, condensatori) | Si scrivono liberamente |
+| Valori dei pezzi | Si scelgono tra pezzi pronti (resistenze, pile, lampadine, condensatori, induttori, segnali del generatore) | Si scrivono liberamente |
 | Finestra del pezzo | Parole semplici ("acceso", "la corrente si ferma") | Tensione, corrente, potenza, colori della resistenza |
 | Sul banco | La parola "acceso", "poca luce" o "troppa corrente" sopra a LED e lampadine; "si carica", "carico" o "si scarica" sopra ai condensatori | Solo il disegno |
 
@@ -187,16 +193,16 @@ un LED con la sua resistenza, due lampadine in serie, due lampadine in parallelo
 menu Esempi.
 
 Il banco non richiede il simbolo di massa: in un circuito senza massa lo 0 V è il polo negativo
-della batteria, anche quando lo si guarda nello schema.
+della batteria o del generatore, anche quando lo si guarda nello schema.
 
 Dopo ogni modifica fatta sul banco lo schema viene ridisegnato in modo ordinato (generatore a sinistra,
 serie in riga, rami in parallelo uno sotto l'altro), indipendentemente da dove stanno i pezzi.
 
 Al contrario, un circuito nato nello schema viene disposto sul banco da solo, in modo che i cavetti si
 incrocino il meno possibile e non passino sopra ai pezzi. Per ora il banco ha solo i pezzi del cassetto:
-se il circuito usa altri componenti (induttori, transistor, generatori, massa...) non si passa al
+se il circuito usa altri componenti (transistor, MOSFET, trasformatore, massa...) non si passa al
 laboratorio, e un avviso dice quali mancano. Sul banco la massa non serve: nello schema il suo simbolo indica
-dove sta lo 0 V, al polo negativo della pila; non è un componente, e sparisce se si mette una massa vera.
+dove sta lo 0 V, al polo negativo della pila o del generatore; non è un componente, e sparisce se si mette una massa vera.
 
 ### Circuiti di esempio
 

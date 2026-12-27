@@ -633,7 +633,9 @@ void CircuitLab::Lab::LabView::DrawDrawer(sf::RenderWindow &window) const
 		// Il pezzo in piccolo, sopra al suo nome
 		PartState sample;
 		sample.type = type;
-		sample.values = { { ComponentValue::voltage, 9.0 }, { ComponentValue::resistance, 1000.0 } };
+		sample.values = { { ComponentValue::voltage, 9.0 }, { ComponentValue::resistance, 1000.0 },
+			{ ComponentValue::amplitude, 5.0 }, { ComponentValue::frequency, 1.0 } };
+		sample.waveForm = WaveFormType::sineWaveForm;
 		sample.switchClosed = false;
 		const Vec2 size = ShapeOf(type).size;
 		const float scale = std::min((height - 30.0f) / (size.y + 8.0f), (width - 14.0f) / (size.x + 8.0f));
@@ -716,11 +718,37 @@ void CircuitLab::Lab::LabView::DrawBadge(sf::RenderWindow &window, const PartSta
 // Alle medie non si scrivono numeri: si sceglie un pezzo tra quelli pronti
 void CircuitLab::Lab::LabView::DrawChoices(const PartState &part)
 {
-	const std::vector<Choice> &choices = ChoicesFor(part.type);
-	const int current = ChoiceOf(part);
+	DrawValueCombo(part, ChoiceTitle(part.type), ChoicesFor(part.type));
+}
+
+void CircuitLab::Lab::LabView::DrawGeneratorChoices(const PartState &part)
+{
+	const char *current = "altro";
+	for (const WaveChoice &wave : WaveChoices())
+		if (wave.type == part.waveForm)
+			current = wave.label;
+	ImGui::SetNextItemWidth(130.0f);
+	if (ImGui::BeginCombo("Segnale", current))
+	{
+		for (const WaveChoice &wave : WaveChoices())
+			if (ImGui::Selectable(wave.label, wave.type == part.waveForm) && wave.type != part.waveForm)
+			{
+				m_host.beginEdit();
+				m_host.setWaveForm(part.id, wave.type);
+			}
+		ImGui::EndCombo();
+	}
+	DrawValueCombo(part, "Tensione", GeneratorVolts(part.waveForm));
+	if (part.waveForm != WaveFormType::dcWaveForm)
+		DrawValueCombo(part, "Frequenza", GeneratorHertz());
+}
+
+void CircuitLab::Lab::LabView::DrawValueCombo(const PartState &part, const char *title, const std::vector<Choice> &choices)
+{
+	const int current = ChoiceOf(part, choices);
 	ImGui::SetNextItemWidth(130.0f);
 	// Un valore arrivato dallo schema o dall'altro livello può non essere tra quelli pronti
-	if (!ImGui::BeginCombo(ChoiceTitle(part.type), current >= 0 ? choices[current].label : "altro"))
+	if (!ImGui::BeginCombo(title, current >= 0 ? choices[current].label : "altro"))
 		return;
 	for (int i = 0; i < static_cast<int>(choices.size()); i++)
 		if (ImGui::Selectable(choices[i].label, i == current) && i != current)
@@ -798,6 +826,8 @@ void CircuitLab::Lab::LabView::DrawGui()
 		// Alle medie niente numeri: si sceglie tra i pezzi pronti, se ce n'è più d'uno
 		if (m_level != Level::middleSchool)
 			m_host.drawValueFields(part->id);
+		else if (part->type == ComponentType::voltageGenerator)
+			DrawGeneratorChoices(*part);
 		else if (!ChoicesFor(part->type).empty())
 			DrawChoices(*part);
 

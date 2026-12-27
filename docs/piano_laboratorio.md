@@ -52,14 +52,14 @@ Ogni passo si chiude con test automatici o con una prova a schermo.
 ## I due livelli
 | | Medie | Istituto tecnico |
 |---|---|---|
-| Cassetto | Batteria, resistenze a valori fissi, LED, lampadina, interruttore, diodo, condensatori, multimetro | Tutto quello del livello medie, con valori liberi |
+| Cassetto | Batteria, generatore, resistenze a valori fissi, LED, lampadina, interruttore, diodo, induttore, condensatori, multimetro | Tutto quello del livello medie, con valori liberi |
 | Informazioni | Parole semplici: "acceso", "troppa corrente" | Tensione, corrente, potenza, codice a colori |
 | Impostazioni di simulazione | Nascoste | Nascoste |
 
-Con la tappa 2 arrivano gli altri componenti (induttore, transistor, MOSFET...) e gli strumenti da istituto
-tecnico; condensatore, condensatore elettrolitico e diodo sono i primi, già sul banco.
+Con la tappa 2 arrivano gli altri componenti (transistor, MOSFET, trasformatore...) e gli strumenti da
+istituto tecnico; condensatore, condensatore elettrolitico, diodo, induttore e generatore sono già sul banco.
 Fino ad allora un circuito che li usa resta nello schema: il passaggio al banco è bloccato con un avviso.
 
 ## Fuori da questa tappa
-Alimentatore, generatore di funzioni, oscilloscopio con sonde, potenziometro, pulsante, ohmmetro (tappa 2);
+Alimentatore, oscilloscopio con sonde, potenziometro, pulsante, ohmmetro (tappa 2);
 esperienze guidate e componenti che si bruciano (tappa 3).

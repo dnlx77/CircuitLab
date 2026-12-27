@@ -666,11 +666,16 @@ bool CircuitLab::Application::SimulateLocked(bool publish)
 	// stato dei componenti (condensatori, induttori...) si aggiorna invece sempre.
 	m_sampleCounter++;
 	const bool sampleNow = m_sampleCounter >= m_decimationFactor;
-	const bool needOutput = publish || sampleNow;
+	// Sul banco con un generatore veloce servono le correnti di ogni passo, per farne le medie (il
+	// circuito del banco è piccolo e il tempo scorre in scala reale)
+	const double frequency = m_circuit->IsBenchMode() ? m_circuit->GetMaxFrequency() : 0.0;
+	const bool measuring = frequency >= FAST_FREQUENCY && frequency <= BENCH_MAX_FREQUENCY;
+	m_averager.SetWindow(measuring ? AveragingSteps(frequency, m_hSim) : 0);
+	const bool needOutput = publish || sampleNow || measuring;
 
 	const std::vector<std::unique_ptr<Component>> &compList = m_circuit->GetComponentsVector();
 
-	if (!publish && (!sampleNow || SampleVoltageChannels(m_simulationTime)))
+	if (!measuring && !publish && (!sampleNow || SampleVoltageChannels(m_simulationTime)))
 	{
 		// Step "silenzioso": niente da pubblicare, e l'oscilloscopio o non campiona o legge solo
 		// tensioni (campionate qui dalla soluzione). Serve solo portare avanti lo stato dei
@@ -758,6 +763,17 @@ bool CircuitLab::Application::SimulateLocked(bool publish)
 			terminalCurrent[{comp->GetId(), branch.from}] += branch.current;
 			terminalCurrent[{comp->GetId(), branch.to}] -= branch.current;
 		}
+	}
+
+	if (measuring)
+	{
+		for (auto &comp : compList)
+			if (comp->GetTerminals().size() == 2)
+				m_averager.Add(comp->GetId(), terminalCurrent[{comp->GetId(), 0}],
+					m_stepper->TerminalVoltage(comp->GetTerminals()[0]) - m_stepper->TerminalVoltage(comp->GetTerminals()[1]));
+		m_averager.EndStep();
+		if (publish)
+			output.stats = m_averager.Latest();
 	}
 
 	// Le correnti sopra sono lette con lo stato dello step precedente: solo ora lo si porta avanti

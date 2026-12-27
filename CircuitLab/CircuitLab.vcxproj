@@ -181,6 +181,7 @@ xcopy /Y /D /I "$(SolutionDir)assets\examples\*.json" "$(OutDir)examples"</Comma
   <ItemGroup>
     <ClInclude Include="..\include\App\Application.h" />
     <ClInclude Include="..\include\Common\OscilloscopeChannel.h" />
+    <ClInclude Include="..\include\Common\SignalStats.h" />
     <ClInclude Include="..\include\Common\SimulationOutput.h" />
     <ClInclude Include="..\include\Common\UICommon.h" />
     <ClInclude Include="..\include\UI\WireGraph.h" />

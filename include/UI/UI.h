@@ -326,6 +326,8 @@ namespace CircuitLab {
 		// Passo e velocità dello schema, da rimettere uscendo dal banco
 		std::optional<std::pair<int, int>> m_schemaTiming;
 		void SetBenchTiming(bool bench);
+		// Cambia la forma del segnale di un generatore tenendo tensione e frequenza
+		void SetBenchWaveForm(int compId, WaveFormType type);
 		// I tipi che hanno impedito di andare (o restare) sul banco: finché non è vuoto, c'è l'avviso
 		std::vector<ComponentType> m_benchRefusal;
 		bool CircuitFitsBench();

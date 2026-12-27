@@ -128,7 +128,7 @@ namespace {
 			if (part.id == meterId)
 				meter = static_cast<int>(branches.size());
 			branches.push_back({ part.id, node({ part.id, 0 }), node({ part.id, 1 }),
-				part.type == CircuitLab::ComponentType::battery });
+				part.type == CircuitLab::ComponentType::battery || part.type == CircuitLab::ComponentType::voltageGenerator });
 			owners.push_back(&part);
 		}
 
@@ -164,6 +164,8 @@ namespace {
 		case CircuitLab::ComponentType::led:        return "il LED " + Name(part);
 		case CircuitLab::ComponentType::lamp:       return "la lampadina " + Name(part);
 		case CircuitLab::ComponentType::diode:      return "il diodo " + Name(part);
+		case CircuitLab::ComponentType::inductor:   return "l'induttore " + Name(part);
+		case CircuitLab::ComponentType::voltageGenerator: return "il generatore " + Name(part);
 		case CircuitLab::ComponentType::capacitor:
 		case CircuitLab::ComponentType::electrolytic: return "il condensatore " + Name(part);
 		default:                                    return "il multimetro " + Name(part);
@@ -175,8 +177,9 @@ namespace {
 	{
 		const std::string cure = " In mA va in serie: stacca un cavetto e inseriscilo nel giro.";
 		for (const PartState *part : bypassed)
-			if (part->type == CircuitLab::ComponentType::battery)
-				return "Il multimetro " + Name(meter) + " in mA \xC3\xA8 ai capi della pila " + Name(*part) +
+			if (part->type == CircuitLab::ComponentType::battery || part->type == CircuitLab::ComponentType::voltageGenerator)
+				return "Il multimetro " + Name(meter) + " in mA \xC3\xA8 ai capi " +
+					(part->type == CircuitLab::ComponentType::battery ? "della pila " : "del generatore ") + Name(*part) +
 					": \xC3\xA8 un cortocircuito." + cure;
 
 		std::string list;
@@ -240,6 +243,30 @@ CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, con
 		return it != power.current.end() ? it->second : 0.0;
 	};
 
+	// Un segnale più veloce del passo del banco darebbe numeri inventati: meglio dirlo
+	bool tooFast = false;
+	for (const PartState &part : snapshot.parts)
+		if (part.type == ComponentType::voltageGenerator && part.waveForm != WaveFormType::dcWaveForm &&
+			Value(part, ComponentValue::frequency, 0.0) > BENCH_MAX_FREQUENCY)
+		{
+			tooFast = true;
+			life.warnings.push_back("Il generatore " + Name(part) + " va troppo veloce per il banco (al massimo 100 Hz): "
+				"per questi segnali usa lo schema, con l'oscilloscopio.");
+		}
+	if (tooFast)
+	{
+		for (const PartState &part : snapshot.parts)
+			if (part.type == ComponentType::multimeter)
+				life.parts[part.id].display = "- - -";
+		return life;
+	}
+
+	auto statsOf = [&power](int id) -> const SignalStats *
+	{
+		const auto it = power.stats.find(id);
+		return it != power.stats.end() ? &it->second : nullptr;
+	};
+
 	// La corrente più grande che passa in un pezzo già segnalato: se spiega quella della pila,
 	// l'avviso di cortocircuito sarebbe un doppione
 	double blamed = 0.0;
@@ -248,18 +275,24 @@ CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, con
 	{
 		const double current = currentOf(part.id);
 		PartLife &state = life.parts[part.id];
+		// Con un segnale veloce contano le medie: la luce che vede l'occhio, il valore efficace
+		// che scalda e che legge il tester, il picco che rompe
+		const SignalStats *fast = statsOf(part.id);
+		const double forward = fast ? fast->meanForward : current;
+		const double effective = fast ? fast->rmsCurrent : current;
+		const double peak = fast ? fast->peakForward : current;
 
 		switch (part.type)
 		{
 		case ComponentType::led:
 			// Terminale 0 = anodo: si accende solo con la corrente in questo verso
-			if (current > LED_VISIBLE_CURRENT)
-				state.brightness = static_cast<float>(std::min(1.0, current / LED_FULL_CURRENT));
-			if (current > LED_MAX_CURRENT)
+			if (forward > LED_VISIBLE_CURRENT)
+				state.brightness = static_cast<float>(std::min(1.0, forward / LED_FULL_CURRENT));
+			if (peak > LED_MAX_CURRENT)
 			{
 				state.overload = true;
-				blamed = std::max(blamed, current);
-				const std::string amount = level == Level::technical ? " (" + CurrentText(current) + ")" : "";
+				blamed = std::max(blamed, peak);
+				const std::string amount = level == Level::technical ? " (" + CurrentText(peak) + ")" : "";
 				life.warnings.push_back("Troppa corrente nel LED " + Name(part) + amount +
 					": uno vero si brucerebbe. Metti in serie una resistenza pi\xC3\xB9 grande.");
 			}
@@ -269,24 +302,24 @@ CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, con
 		{
 			const double voltage = Value(part, ComponentValue::nominalVoltage, 9.0);
 			const double watts = std::max(Value(part, ComponentValue::nominalPower, 1.0), 1e-9);
-			const double ratio = current * current * (voltage * voltage / watts) / watts;
+			const double ratio = effective * effective * (voltage * voltage / watts) / watts;
 			if (ratio > 0.01)
 				state.brightness = static_cast<float>(std::min(1.0, ratio));
 			if (ratio > LAMP_MAX_OVERLOAD)
 			{
 				state.overload = true;
-				blamed = std::max(blamed, std::abs(current));
+				blamed = std::max(blamed, std::abs(effective));
 				life.warnings.push_back("Troppa tensione per la lampadina " + Name(part) + ": una vera si brucerebbe.");
 			}
 			break;
 		}
 
 		case ComponentType::diode:
-			if (current > DIODE_MAX_CURRENT)
+			if (peak > DIODE_MAX_CURRENT)
 			{
 				state.overload = true;
-				blamed = std::max(blamed, current);
-				const std::string amount = level == Level::technical ? " (" + CurrentText(current) + ")" : "";
+				blamed = std::max(blamed, peak);
+				const std::string amount = level == Level::technical ? " (" + CurrentText(peak) + ")" : "";
 				life.warnings.push_back("Troppa corrente nel diodo " + Name(part) + amount +
 					": uno vero si brucerebbe. Metti in serie una resistenza.");
 			}
@@ -297,37 +330,38 @@ CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, con
 		{
 			const auto found = power.voltage.find(part.id);
 			const double voltage = found != power.voltage.end() ? found->second : 0.0;
-			// Se corrente e tensione hanno lo stesso verso sta accumulando energia
-			if (std::abs(current) > CHARGING_CURRENT)
+			// Se corrente e tensione hanno lo stesso verso sta accumulando energia. Con un segnale
+			// veloce si carica e scarica troppo in fretta per dirlo
+			if (!fast && std::abs(current) > CHARGING_CURRENT)
 				state.charge = current * voltage >= 0.0 ? Charge::charging : Charge::discharging;
-			else if (std::abs(voltage) > CHARGED_VOLTAGE)
+			else if (!fast && std::abs(voltage) > CHARGED_VOLTAGE)
 				state.charge = Charge::charged;
-			if (part.type == ComponentType::electrolytic && voltage < -REVERSE_LIMIT)
+			if (part.type == ComponentType::electrolytic && (fast ? fast->minVoltage : voltage) < -REVERSE_LIMIT)
 			{
 				state.reversed = state.overload = true;
 				life.warnings.push_back("Il condensatore " + Name(part) + " \xC3\xA8 montato al contrario: un elettrolitico "
-					"vero si rovina e pu\xC3\xB2 scoppiare. Il suo + va verso il + della pila.");
+					"vero si rovina e pu\xC3\xB2 scoppiare. Il suo + va verso il polo positivo.");
 			}
 			break;
 		}
 
 		case ComponentType::multimeter:
 			if (part.variant == static_cast<int>(MeterMode::voltmeter))
-				state.display = MeterText(current * Multimeter::VOLTMETER_RESISTANCE, "V");
+				state.display = fast ? "~" + MeterText(fast->rmsVoltage, "V") : MeterText(current * Multimeter::VOLTMETER_RESISTANCE, "V");
 			else
 			{
 				// Fuori posto non misura niente di utile: meglio nessun numero che uno sbagliato
 				const std::vector<const PartState *> bypassed = Bypassed(snapshot, part.id);
-				state.display = bypassed.empty() ? MeterText(current * 1000.0, "mA") : "ERRORE";
+				state.display = !bypassed.empty() ? "ERRORE" : (fast ? "~" : "") + MeterText(effective * 1000.0, "mA");
 				if (!bypassed.empty())
 					life.warnings.push_back(BypassWarning(part, bypassed));
-				if (std::abs(current) > METER_MAX_CURRENT)
+				if (std::abs(effective) > METER_MAX_CURRENT)
 				{
 					state.overload = true;
-					blamed = std::max(blamed, std::abs(current));
+					blamed = std::max(blamed, std::abs(effective));
 					if (bypassed.empty())
 						life.warnings.push_back("Troppa corrente nel multimetro " + Name(part) +
-						": in mA va collegato in serie, non ai capi della pila.");
+						": in mA va collegato in serie, non ai capi di chi alimenta.");
 				}
 			}
 			break;
@@ -337,12 +371,20 @@ CircuitLab::Lab::Life CircuitLab::Lab::ComputeLife(const Snapshot &snapshot, con
 		}
 	}
 
-	// Cortocircuito: la pila dà più di metà della corrente che darebbe con i poli uniti
+	// Cortocircuito: la pila dà più di metà della corrente che darebbe con i poli uniti; il
+	// generatore, che non ha una resistenza sua, più di quanta ne darebbe uno vero
 	for (const PartState &part : snapshot.parts)
 	{
+		const SignalStats *fast = statsOf(part.id);
+		const double current = fast ? fast->peakCurrent : std::abs(currentOf(part.id));
+		if (part.type == ComponentType::voltageGenerator && current > GENERATOR_MAX_CURRENT && blamed < 0.5 * current)
+		{
+			life.parts[part.id].overload = true;
+			life.warnings.push_back("Troppa corrente dal generatore " + Name(part) +
+				": c'\xC3\xA8 un cortocircuito, o quello che hai collegato ne chiede troppa.");
+		}
 		if (part.type != ComponentType::battery)
 			continue;
-		const double current = std::abs(currentOf(part.id));
 		const double shortCurrent = std::abs(Value(part, ComponentValue::voltage, 9.0)) /
 			std::max(Value(part, ComponentValue::internalResistance, 1.0), 1e-3);
 		if (current > 0.5 * shortCurrent && shortCurrent > 0.0 && blamed < 0.5 * current)

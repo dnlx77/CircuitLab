@@ -28,6 +28,7 @@ namespace CircuitLab {
 		std::unique_ptr<Solver> m_solver;
 		// Un passo di simulazione sul circuito; tiene anche l'ultimo vettore soluzione MNA
 		std::unique_ptr<TransientStepper> m_stepper;
+		SignalAverager m_averager; // medie per il banco, usate solo dentro SimulateLocked
 		std::unique_ptr<IOManager> m_ioManager;		// Gestisce salvataggio e caricamento su file JSON
 		std::atomic<double> m_simulationTime;
 		double m_hSim;
